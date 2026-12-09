@@ -53,7 +53,6 @@
 #include "../config/uros_wifi_config.h"
 #include "../include/bmi160_sensor.hpp"
 #include "../include/jga_motors.hpp"
-#include "../include/emotions.hpp"
 
 // ─── ROS entities ─────────────────────────────────────────────────────────────
 rclc_executor_t executor;
@@ -79,8 +78,6 @@ TaskHandle_t rosTaskHandle;
 XiaomiLidar xiaomi_lidar;
 Bmi160Sensor imu_sensor;
 JgaMotors jga_motors;
-RobotEmotions robot_emotions;
-rcl_timer_t timer_emotions;
 
 // ─── Prototypes ───────────────────────────────────────────────────────────────
 void vTaskMicroROS(void *pvParameters);
@@ -128,9 +125,6 @@ void setup()
 
     imu_sensor.init();
     Serial.println("[SETUP] IMU OK");
-
-    robot_emotions.init();
-    Serial.println("[SETUP] Emotions OK");
 
     set_microros_wifi_transports(ssid, psk, agent_ip, agent_port);
     Serial.println("[SETUP] WiFi transport set");
@@ -255,12 +249,10 @@ void destroy_entities()
     rcl_publisher_fini(&jga_motors.odom_pub, &node_motor);
     rcl_publisher_fini(&imu_sensor.imu_pub, &node_motor);
     rcl_publisher_fini(&shared_tf_pub, &node_motor);
-    rcl_subscription_fini(&robot_emotions.emotion_sub, &node_motor);
 
     rcl_timer_fini(&jga_motors.timer_odom);
     rcl_timer_fini(&sync_timer);
     rcl_timer_fini(&imu_sensor.timer_imu);
-    rcl_timer_fini(&timer_emotions);
 
     rcl_node_fini(&node_lidar);
     rcl_node_fini(&node_motor);
@@ -308,19 +300,6 @@ void create_entities()
         ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Twist), "/cmd_vel"));
     Serial.println("[CREATE] Subscription /cmd_vel OK");
 
-    RCCHECK(rclc_subscription_init_default(
-        &robot_emotions.emotion_sub, &node_motor,
-        ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Int32), "/robot_emotion"));
-    Serial.println("[CREATE] Subscription /robot_emotion OK");
-
-    RCCHECK(rclc_timer_init_default(
-        &timer_emotions, &support, RCL_MS_TO_NS(50), // 50ms = 20Hz
-        [](rcl_timer_t *t, int64_t lct)
-        {
-            if (t != NULL)
-                robot_emotions.update_task();
-        }));
-
     RCCHECK(rclc_timer_init_default(
         &jga_motors.timer_odom, &support, RCL_MS_TO_NS(30),
         [](rcl_timer_t *t, int64_t lct)
@@ -340,8 +319,8 @@ void create_entities()
 
     Serial.println("[CREATE] Timers OK");
 
-    // 6 handles: 2 subscription + 4 timers
-    RCCHECK(rclc_executor_init(&executor, &support.context, 6, &allocator));
+    // 4 handles: 1 subscription + 3 timers
+    RCCHECK(rclc_executor_init(&executor, &support.context, 4, &allocator));
 
     RCCHECK(rclc_executor_add_subscription(
         &executor, &jga_motors.cmd_vel_sub, &jga_motors.cmd_vel_msg,
@@ -351,14 +330,6 @@ void create_entities()
             jga_motors.cmd_vel_sub_callback(msgin);
         },
         ON_NEW_DATA));
-
-        RCCHECK(rclc_executor_add_subscription(
-        &executor, &robot_emotions.emotion_sub, &robot_emotions.emotion_msg,
-        [](const void *msgin) {
-            robot_emotions.emotion_sub_callback(msgin);
-        }, ON_NEW_DATA));
-
-    RCCHECK(rclc_executor_add_timer(&executor, &timer_emotions));
 
     RCCHECK(rclc_executor_add_timer(&executor, &jga_motors.timer_odom));
     RCCHECK(rclc_executor_add_timer(&executor, &sync_timer));
