@@ -1,5 +1,6 @@
 # Minibot
 
+[![Docker](https://github.com/grupo-avispa/minibot/actions/workflows/docker.yml/badge.svg)](https://github.com/grupo-avispa/minibot/actions/workflows/docker.yml)
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](LICENSE)
 [![PlatformIO](https://img.shields.io/badge/built%20with-PlatformIO-orange.svg?logo=platformio&logoColor=white)](https://platformio.org/)
 [![ROS 2 Jazzy](https://img.shields.io/badge/ROS%202-Jazzy-22314E.svg?logo=ros&logoColor=white)](https://docs.ros.org/en/jazzy/)
@@ -26,22 +27,22 @@ Developed by the **AVISPA** research group, Department of Electronic Technology,
 
 | Path                      | Description                                                                                  |
 | ------------------------- | -------------------------------------------------------------------------------------------- |
-| [source/](source)         | micro-ROS firmware (single PlatformIO project): motors, encoders, IMU, LiDAR, and HRI module. |
-| [ros2/](ros2)             | ROS 2 side: `minibot_description` (URDF/xacro), `minibot_nav` (SLAM Toolbox + Nav2) and a Docker image with a Compose file to run them. |
+| [firmware/](firmware)         | micro-ROS firmware (single PlatformIO project): motors, encoders, IMU, LiDAR, and HRI module. |
+| [ros/](ros)             | ROS 2 side: `minibot_description` (URDF/xacro), `minibot_nav` (SLAM Toolbox + Nav2) and a Docker image with a Compose file to run them. |
 | [designs/](designs)       | Mechanical design: Fusion 360 (`.f3z`), STEP, and printable STLs.                            |
 | [schematics/](schematics) | KiCad project for the control PCB (schematic, layout, gerbers, 3D STEP).                     |
 | [datasheets/](datasheets) | Component datasheets (ESP32, JGA25-371, DRV8871, BMI160, LM2596S).                           |
 | [docs/](docs)             | Images and documentation assets.                                                            |
 
-### Firmware modules — [source/](source)
+### Firmware modules — [firmware/](firmware)
 
 | Module                                                                                | Responsibility                                                              |
 | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [jga_motors](source/src/jga_motors.cpp)         | DC motor PID control, encoder reading, odometry and `/tf`.                  |
-| [bmi160_sensor](source/src/bmi160_sensor.cpp)   | BMI160 IMU acquisition and `/imu/data_raw` publishing.                      |
-| [xiaomi_lidar](source/src/xiaomi_lidar.cpp)     | Delta-2A frame parsing and `/scan` publishing.                             |
-| [emotions](source/src/emotions.cpp)             | OLED eyes, RGB LED, and voice feedback driven from `/robot_emotion`.        |
-| [main.cpp](source/src/main.cpp)                 | micro-ROS entities, time sync, FreeRTOS tasks, and reconnection handling.  |
+| [jga_motors](firmware/src/jga_motors.cpp)         | DC motor PID control, encoder reading, odometry and `/tf`.                  |
+| [bmi160_sensor](firmware/src/bmi160_sensor.cpp)   | BMI160 IMU acquisition and `/imu/data_raw` publishing.                      |
+| [xiaomi_lidar](firmware/src/xiaomi_lidar.cpp)     | Delta-2A frame parsing and `/scan` publishing.                             |
+| [emotions](firmware/src/emotions.cpp)             | OLED eyes, RGB LED, and voice feedback driven from `/robot_emotion`.        |
+| [main.cpp](firmware/src/main.cpp)                 | micro-ROS entities, time sync, FreeRTOS tasks, and reconnection handling.  |
 
 ## Hardware
 
@@ -70,7 +71,7 @@ Datasheets for the main components are in [datasheets/](datasheets).
 | RGB LED          | R / G / B                     | 15 / 12 / 22            |
 | DFPlayer (audio) | RX / TX                       | 18 / 5                  |
 
-Pin assignments are defined at the top of each module ([jga_motors.hpp](source/include/jga_motors.hpp), [emotions.hpp](source/include/emotions.hpp)) and in the corresponding `.cpp` files.
+Pin assignments are defined at the top of each module ([jga_motors.hpp](firmware/include/jga_motors.hpp), [emotions.hpp](firmware/include/emotions.hpp)) and in the corresponding `.cpp` files.
 
 ### Robot constants
 
@@ -88,7 +89,7 @@ Pin assignments are defined at the top of each module ([jga_motors.hpp](source/i
 
 ## Configuration
 
-Edit the WiFi credentials and the micro-ROS Agent endpoint in [source/config/uros_wifi_config.h](source/config/uros_wifi_config.h):
+Edit the WiFi credentials and the micro-ROS Agent endpoint in [firmware/config/uros_wifi_config.h](firmware/config/uros_wifi_config.h):
 
 ```cpp
 char ssid[] = "your-wifi-ssid";
@@ -98,16 +99,16 @@ IPAddress agent_ip(192, 168, 0, 100);   // host running the micro-ROS Agent
 size_t    agent_port = 8888;
 ```
 
-Review the hardware pins (see [pinout](#pinout-esp32-gpio) above) and, if needed, the robot dimensions and PID gains in [jga_motors.hpp](source/include/jga_motors.hpp).
+Review the hardware pins (see [pinout](#pinout-esp32-gpio) above) and, if needed, the robot dimensions and PID gains in [jga_motors.hpp](firmware/include/jga_motors.hpp).
 
-The firmware ships a [custom.meta](source/custom.meta) that raises the micro-XRCE-DDS transport MTU and entity limits — keep it in sync if you add publishers/subscriptions.
+The firmware ships a [custom.meta](firmware/custom.meta) that raises the micro-XRCE-DDS transport MTU and entity limits — keep it in sync if you add publishers/subscriptions.
 
 ## Build, flash and monitor
 
-[source/](source) is a PlatformIO project. From that directory:
+[firmware/](firmware) is a PlatformIO project. From that directory:
 
 ```bash
-cd source
+cd firmware
 
 pio run                        # compile
 pio run -t upload              # flash over USB
@@ -132,17 +133,17 @@ pio device monitor -b 115200   # open the serial monitor
 
 ### SLAM and navigation (Docker)
 
-The [ros2/](ros2) folder holds the ROS 2 packages of the robot (`minibot_description`, `minibot_nav`) and a small runtime image (ROS 2 Lyrical, SLAM Toolbox and Nav2, no development packages). The Compose file also starts the micro-ROS Agent, so no local ROS 2 install is needed:
+The [ros/](ros) folder holds the ROS 2 packages of the robot (`minibot_description`, `minibot_nav`) and a small runtime image (ROS 2 Lyrical, SLAM Toolbox and Nav2, no development packages). The Compose file also starts the micro-ROS Agent, so no local ROS 2 install is needed. The image is built by GitHub Actions and published to `ghcr.io/grupo-avispa/minibot`; `docker compose pull` downloads it, `docker compose build` builds it locally:
 
 ```bash
-cd ros2
+cd ros
 cp .env.example .env                    # ROS_DOMAIN_ID, agent port and map
 docker compose up slam                  # agent + description + SLAM: make a map
 docker compose exec slam ros2 run nav2_map_server map_saver_cli -f /maps/map
-docker compose up nav                   # agent + description + Nav2 on ros2/maps/$MAP
+docker compose up nav                   # agent + description + Nav2 on ros/maps/$MAP
 ```
 
-Maps are stored in `ros2/maps`. RViz is not in the image: run `ros2 launch minibot_nav rviz.launch.py` on the host (same `ROS_DOMAIN_ID`).
+Maps are stored in `ros/maps`. RViz is not in the image: run `ros2 launch minibot_nav rviz.launch.py` on the host (same `ROS_DOMAIN_ID`).
 
 ### Topics and frames
 

@@ -4,12 +4,15 @@
 #   docker compose up slam                    # make a map
 #   docker compose up nav                     # navigate on ./maps/$MAP
 #
+# The image comes from ghcr.io (built by .github/workflows/docker.yml); `docker compose build`
+# builds it locally instead.
+#
 # Save the map while SLAM is running:
 #   docker compose exec slam ros2 run nav2_map_server map_saver_cli -f /maps/map
 name: minibot
 
 x-minibot: &minibot
-  image: grupoavispa/minibot:lyrical
+  image: ghcr.io/grupo-avispa/minibot:lyrical
   build: .
   init: true
   network_mode: host

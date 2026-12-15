@@ -1,6 +1,6 @@
 # Runtime image of the ROS 2 part of Minibot: SLAM Toolbox + Nav2 + the Minibot packages.
-# Build context must be this folder (ros2/):
-#   docker build -t grupoavispa/minibot:lyrical .
+# Build context must be this folder (ros/):
+#   docker build -t ghcr.io/grupo-avispa/minibot:lyrical .
 ARG BASE_IMAGE="ros:lyrical-ros-core"
 ARG OVERLAY_WS=/opt/minibot_ws
 
