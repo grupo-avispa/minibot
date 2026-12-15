@@ -4,7 +4,7 @@ name: Docker
 # (ghcr.io/grupo-avispa/minibot:lyrical). Pull requests only build it.
 on:
   push:
-    branches: [master]
+    branches: [main]
     paths:
       - 'ros/**'
       - '.github/workflows/docker.yml'

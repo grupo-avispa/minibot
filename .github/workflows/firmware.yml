@@ -4,7 +4,7 @@ name: Firmware
 # inside Docker by micro_ros_platformio, which is available in the GitHub runners.
 on:
   push:
-    branches: [master]
+    branches: [main]
     paths:
       - 'firmware/**'
       - '.github/workflows/firmware.yml'
