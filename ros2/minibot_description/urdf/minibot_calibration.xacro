@@ -1,0 +1,82 @@
+<?xml version="1.0" ?>
+
+<!--
+# Copyright (c) 2026 Guillermo J. Martos Aguilera
+# Copyright (c) 2026 Grupo Avispa, DTE, Universidad de Málaga
+#
+# This file is part of Minibot and is distributed under the Creative Commons
+# Attribution-NonCommercial-ShareAlike 4.0 International license.
+# See the LICENSE file at the root of the repository.
+#
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+-->
+
+<!--
+  Measurements, frames, masses and inertias of Minibot, from the CAD, the PCB, datasheets and photos.
+  Source of each datum:
+    [CAD]  designs/STEP assembly and designs/STLs parts
+    [PCB]  schematics/ (real KiCad project and its STEP with the modules mounted)
+    [DS]   datasheets
+    [CAL]  calibrated on the real robot
+    [PHOTO] photos of the robot
+    [EST]  estimated
+  SI units (m, kg, kg*m^2). Inertias are about the center of mass and given as
+  "ixx ixy ixz iyy iyz izz".
+-->
+
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+  <!-- Geometry -->
+  <xacro:property name="wheel_radius" value="0.0431" /> <!-- [CAD] 43.1 mm -->
+  <xacro:property name="wheel_y" value="0.107" /> <!-- [CAD] track 214 mm -->
+  <xacro:property name="wheel_width" value="0.01" /> <!-- [CAD] TPU band -->
+  <xacro:property name="caster_x" value="0.0805" /> <!-- [CAD] -->
+  <xacro:property name="caster_z" value="-0.03" /> <!-- [CAD] -->
+  <xacro:property name="caster_radius" value="0.0125" /> <!-- [CAD] roller diameter 25 mm -->
+  <xacro:property name="floor_top" value="-0.021" /> <!-- [CAD] chassis floor -->
+  <xacro:property name="plate_top" value="0.037" /> <!-- [CAD] -->
+  <xacro:property name="plate_radius" value="0.0675" /> <!-- [CAD] -->
+  <xacro:property name="lidar_plate_top" value="0.085" /> <!-- [CAD] -->
+
+  <!-- LiDAR -->
+  <xacro:property name="lidar_zero_yaw" value="1.16" /> <!-- [CAL] 0 deg of the sensor with respect to x -->
+
+  <!-- Frames -->
+  <!-- lidar: [CAD] axis of the head, plane of the beam -->
+  <xacro:property name="lidar_xyz" value="-0.00921 -0.00085 0.11000" />
+  <xacro:property name="lidar_rpy" value="0 0 0" />
+  <!-- pcb: [PCB+CAD] center of the top face of the PCB, over the bosses -->
+  <xacro:property name="pcb_xyz" value="0.00000 0.00000 0.04350" />
+  <xacro:property name="pcb_rpy" value="0 0 0" />
+  <!-- imu: [PCB] center of the BMI160 chip of the BMI1 module; axes as base_link [EST] -->
+  <xacro:property name="imu_xyz" value="0.03140 0.02455 0.01118" />
+  <xacro:property name="imu_rpy" value="0 0 0" />
+  <!-- battery: [PHOTO] center of the BAT411 -->
+  <xacro:property name="battery_xyz" value="-0.01400 0.00000 0.00400" />
+  <xacro:property name="battery_rpy" value="0 0 0" />
+
+  <!-- Inertials -->
+  <!-- chassis: chassis [CAD]; clamp [CAD] x2; caster mount [CAD] x2; PCB plate [CAD]; LiDAR plate [CAD]; standoff [CAD] x8; [DS] JGA25-371 with encoder: 99 g x2; [EST] cables, springs, screws and nuts -->
+  <xacro:property name="chassis_mass" value="0.4641" />
+  <xacro:property name="chassis_com" value="-0.00021 0.00009 0.00739" />
+  <xacro:property name="chassis_inertia" value="0.0017176 -1.2879e-06 9.3959e-06 0.00073789 -6.8517e-08 0.0017479" />
+  <!-- wheel: PLA rim [CAD]; TPU tire [CAD] -->
+  <xacro:property name="wheel_mass" value="0.0487" />
+  <xacro:property name="wheel_com" value="0.00000 0.00014 0.00001" />
+  <xacro:property name="wheel_inertia" value="2.2977e-05 -1.3219e-09 1.5693e-12 4.5063e-05 7.8732e-11 2.2985e-05" />
+  <!-- caster: roller [CAD] -->
+  <xacro:property name="caster_mass" value="0.013" />
+  <xacro:property name="caster_com" value="-0.00000 -0.00000 -0.00000" />
+  <xacro:property name="caster_inertia" value="1.4851e-06 -3.9165e-23 1.4999e-23 8.4012e-07 -6.3118e-23 1.4851e-06" />
+  <!-- lidar: [EST] 3irobotix Delta-2A -->
+  <xacro:property name="lidar_mass" value="0.17" />
+  <xacro:property name="lidar_com" value="0.00716 0.00006 -0.01283" />
+  <xacro:property name="lidar_inertia" value="7.3648e-05 -6.1443e-08 1.7827e-05 0.00012385 2.6911e-07 0.00014962" />
+  <!-- pcb: [DS] LM2596S module; [DS] ESP32 DevKitC V4 in its sockets; [DS] BMI160 module + sockets; [DS] 2 x DRV8871 module + pins; [PCB] FR4 board 95 x 80 mm; [EST] left and right motor connectors, J1, J2, JP1, D1-D3, R1-R3, Q1, LiDAR connector -->
+  <xacro:property name="pcb_mass" value="0.0662" />
+  <xacro:property name="pcb_com" value="-0.00142 0.00120 0.00304" />
+  <xacro:property name="pcb_inertia" value="5.4198e-05 -1.4374e-06 8.8586e-07 3.748e-05 1.8304e-07 8.8948e-05" />
+  <!-- battery: [DS] BAT411 12 V 3 Ah (180 g, like the Bosch GBA 12V 3.0Ah); [EST] printed adapter + contacts + switch -->
+  <xacro:property name="battery_mass" value="0.22" />
+  <xacro:property name="battery_com" value="0.00955 0.00000 -0.00045" />
+  <xacro:property name="battery_inertia" value="8.6618e-05 -3.3401e-11 4.2955e-06 0.0002523 4.2686e-12 0.00025314" />
+</robot>

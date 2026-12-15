@@ -1,0 +1,277 @@
+<?xml version="1.0" ?>
+
+<!--
+# Copyright (c) 2026 Guillermo J. Martos Aguilera
+# Copyright (c) 2026 Grupo Avispa, DTE, Universidad de Málaga
+#
+# This file is part of Minibot and is distributed under the Creative Commons
+# Attribution-NonCommercial-ShareAlike 4.0 International license.
+# See the LICENSE file at the root of the repository.
+#
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+-->
+
+<robot name="Minibot"
+  xmlns:xacro="http://ros.org/wiki/xacro">
+  <!-- Xacro properties -->
+  <xacro:property name="mesh" value="package://minibot_description/meshes" />
+
+  <!-- Calibration data -->
+  <xacro:include filename="minibot_calibration.xacro" />
+
+  <!-- Materials -->
+  <material name="pla_grey">
+    <color rgba="0.56 0.57 0.59 1"/>
+  </material>
+  <material name="pla_blue">
+    <color rgba="0.17 0.38 0.72 1"/>
+  </material>
+  <material name="black">
+    <color rgba="0.06 0.06 0.07 1"/>
+  </material>
+  <material name="rubber">
+    <color rgba="0.10 0.10 0.11 1"/>
+  </material>
+  <material name="metal">
+    <color rgba="0.72 0.73 0.75 1"/>
+  </material>
+  <material name="motor_label">
+    <color rgba="0.16 0.50 0.44 1"/>
+  </material>
+  <material name="pcb_green">
+    <color rgba="0.10 0.40 0.22 1"/>
+  </material>
+  <material name="lidar_red">
+    <color rgba="0.86 0.33 0.25 1"/>
+  </material>
+  <material name="screen">
+    <color rgba="0.02 0.03 0.05 1"/>
+  </material>
+  <material name="led_white">
+    <color rgba="0.92 0.93 0.95 1"/>
+  </material>
+  <material name="switch_red">
+    <color rgba="0.85 0.12 0.10 1"/>
+  </material>
+  <material name="module_blue">
+    <color rgba="0.15 0.33 0.75 1"/>
+  </material>
+  <material name="gold">
+    <color rgba="0.83 0.66 0.30 1"/>
+  </material>
+  <material name="dark_grey">
+    <color rgba="0.25 0.25 0.27 1"/>
+  </material>
+  <material name="tan">
+    <color rgba="0.76 0.55 0.32 1"/>
+  </material>
+  <material name="imu_purple">
+    <color rgba="0.36 0.16 0.62 1"/>
+  </material>
+  <material name="led_red">
+    <color rgba="0.80 0.08 0.06 0.9"/>
+  </material>
+  <material name="led_blue">
+    <color rgba="0.10 0.25 0.90 0.9"/>
+  </material>
+
+  <!-- Visual from a mesh with its material -->
+  <xacro:macro name="mesh_visual" params="file material rpy:='0 0 0'">
+    <visual>
+      <origin xyz="0 0 0" rpy="${rpy}"/>
+      <geometry>
+        <mesh filename="${mesh}/${file}.stl"/>
+      </geometry>
+      <material name="${material}"/>
+    </visual>
+  </xacro:macro>
+
+  <!-- Mass, center of mass and inertia computed from the parts (see minibot_calibration.xacro) -->
+  <xacro:macro name="cad_inertial" params="mass com inertia">
+    <inertial>
+      <origin xyz="${com}" rpy="0 0 0"/>
+      <mass value="${mass}"/>
+      <inertia ixx="${inertia.split()[0]}" ixy="${inertia.split()[1]}" ixz="${inertia.split()[2]}"
+               iyy="${inertia.split()[3]}" iyz="${inertia.split()[4]}" izz="${inertia.split()[5]}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- Fixed joint from the parent to the link, placed with the calibrated frame -->
+  <xacro:macro name="fixed_link" params="name parent xyz rpy">
+    <joint name="${name[:-5]}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Base link is the reference frame: no geometry or mass -->
+  <link name="base_link"/>
+
+  <!-- Base footprint: a fictional link that is on the floor plane -->
+  <link name="base_footprint"/>
+
+  <!-- Base link to base footprint -->
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="base_footprint"/>
+    <origin xyz="0 0 ${-wheel_radius}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Chassis: body, clamps, plates, standoffs and motors -->
+  <link name="chassis_link">
+    <xacro:mesh_visual file="chassis"       material="pla_grey"/>
+    <xacro:mesh_visual file="caster_mounts" material="pla_blue"/>
+    <xacro:mesh_visual file="pcb_plate"     material="pla_blue"/>
+    <xacro:mesh_visual file="lidar_plate"   material="pla_blue"/>
+    <xacro:mesh_visual file="standoffs"     material="black"/>
+    <xacro:mesh_visual file="motor_metal"   material="metal"/>
+    <xacro:mesh_visual file="motor_label"   material="motor_label"/>
+    <xacro:mesh_visual file="motor_encoder" material="black"/>
+    <!-- Simplified collision: base, plate column and motors -->
+    <collision name="base">
+      <origin xyz="0 0 ${floor_top - 0.0015}" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.095" length="0.003"/>
+      </geometry>
+    </collision>
+    <collision name="stack">
+      <origin xyz="0 0 ${(floor_top + lidar_plate_top) / 2}" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${plate_radius}" length="${lidar_plate_top - floor_top}"/>
+      </geometry>
+    </collision>
+    <collision name="motors">
+      <origin xyz="0 0 0.004" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.025 0.184 0.033"/>
+      </geometry>
+    </collision>
+    <xacro:cad_inertial mass="${chassis_mass}" com="${chassis_com}" inertia="${chassis_inertia}"/>
+  </link>
+
+  <!-- Base link to chassis -->
+  <joint name="chassis_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="chassis_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Drive wheels: black rim with blue disc, blue hub and TPU tire -->
+  <xacro:macro name="wheel" params="side sign">
+    <link name="wheel_${side}_link">
+      <!-- The mesh is the right wheel; the left one is the same rotated 180 degrees -->
+      <xacro:mesh_visual file="wheel_rim"   material="black"    rpy="0 0 ${(1 + sign) / 2 * pi}"/>
+      <xacro:mesh_visual file="wheel_hub"   material="pla_blue" rpy="0 0 ${(1 + sign) / 2 * pi}"/>
+      <xacro:mesh_visual file="wheel_decal" material="pla_blue" rpy="0 0 ${(1 + sign) / 2 * pi}"/>
+      <xacro:mesh_visual file="wheel_tire"  material="rubber"   rpy="0 0 ${(1 + sign) / 2 * pi}"/>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi / 2} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+      </collision>
+      <xacro:cad_inertial mass="${wheel_mass}" com="${wheel_com}" inertia="${wheel_inertia}"/>
+    </link>
+
+    <!-- Base link to wheel -->
+    <joint name="wheel_${side}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="wheel_${side}_link"/>
+      <origin xyz="0 ${sign * wheel_y} 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.01" friction="0.0"/>
+    </joint>
+  </xacro:macro>
+  <xacro:wheel side="left"  sign="1"/>
+  <xacro:wheel side="right" sign="-1"/>
+
+  <!-- Casters: printed roller in its blue mount (the mount is part of the chassis) -->
+  <xacro:macro name="caster" params="name sign">
+    <link name="caster_${name}_link">
+      <xacro:mesh_visual file="caster_roller" material="black"/>
+      <collision>
+        <geometry>
+          <sphere radius="${caster_radius}"/>
+        </geometry>
+      </collision>
+      <xacro:cad_inertial mass="${caster_mass}" com="${caster_com}" inertia="${caster_inertia}"/>
+    </link>
+
+    <!-- Base link to caster -->
+    <joint name="caster_${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="caster_${name}_link"/>
+      <origin xyz="${sign * caster_x} 0 ${caster_z}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+  <xacro:caster name="front" sign="1"/>
+  <xacro:caster name="rear"  sign="-1"/>
+
+  <!-- Battery BAT411 (12 V, 3 Ah) lying down, with its adapter and switch -->
+  <link name="battery_link">
+    <xacro:mesh_visual file="battery_pack"    material="black"/>
+    <xacro:mesh_visual file="battery_adapter" material="black"/>
+    <xacro:mesh_visual file="battery_switch"  material="switch_red"/>
+    <collision>
+      <geometry>
+        <box size="0.086 0.047 0.050"/>
+      </geometry>
+    </collision>
+    <xacro:cad_inertial mass="${battery_mass}" com="${battery_com}" inertia="${battery_inertia}"/>
+  </link>
+
+  <!-- Base link to battery -->
+  <xacro:fixed_link name="battery_link" parent="base_link" xyz="${battery_xyz}" rpy="${battery_rpy}"/>
+
+  <!-- PCB: ESP32 DevKitC V4, 2 x DRV8871, LM2596S and BMI160 -->
+  <link name="pcb_link">
+    <!-- Real PCB (KiCad STEP, hardware/pcb): one mesh per color -->
+    <xacro:mesh_visual file="pcb_board"       material="pcb_green"/>
+    <xacro:mesh_visual file="pcb_black"       material="black"/>
+    <xacro:mesh_visual file="pcb_dark_grey"   material="dark_grey"/>
+    <xacro:mesh_visual file="pcb_gold"        material="gold"/>
+    <xacro:mesh_visual file="pcb_metal"       material="metal"/>
+    <xacro:mesh_visual file="pcb_tan"         material="tan"/>
+    <xacro:mesh_visual file="pcb_module_blue" material="module_blue"/>
+    <xacro:mesh_visual file="pcb_imu_purple"  material="imu_purple"/>
+    <xacro:mesh_visual file="pcb_led_red"     material="led_red"/>
+    <xacro:mesh_visual file="pcb_led_blue"    material="led_blue"/>
+    <xacro:cad_inertial mass="${pcb_mass}" com="${pcb_com}" inertia="${pcb_inertia}"/>
+  </link>
+
+  <!-- Base link to PCB -->
+  <xacro:fixed_link name="pcb_link" parent="base_link" xyz="${pcb_xyz}" rpy="${pcb_rpy}"/>
+
+  <!-- IMU BMI160: axes as base_link -->
+  <link name="imu_link"/>
+
+  <!-- PCB to IMU -->
+  <xacro:fixed_link name="imu_link" parent="pcb_link" xyz="${imu_xyz}" rpy="${imu_rpy}"/>
+
+  <!-- LiDAR 3irobotix Delta-2A -->
+  <link name="lidar_link">
+    <xacro:mesh_visual file="lidar_base"   material="black"/>
+    <xacro:mesh_visual file="lidar_turret" material="lidar_red"/>
+    <collision>
+      <origin xyz="0 0 -0.011" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.037" length="0.040"/>
+      </geometry>
+    </collision>
+    <xacro:cad_inertial mass="${lidar_mass}" com="${lidar_com}" inertia="${lidar_inertia}"/>
+  </link>
+
+  <!-- Base link to LiDAR -->
+  <xacro:fixed_link name="lidar_link" parent="base_link" xyz="${lidar_xyz}" rpy="${lidar_rpy}"/>
+
+  <!-- Laser: frame of the measurements (/scan), same center rotated to the real 0 degrees of the sensor -->
+  <link name="laser_link"/>
+
+  <!-- LiDAR to laser -->
+  <joint name="laser_joint" type="fixed">
+    <parent link="lidar_link"/>
+    <child link="laser_link"/>
+    <origin xyz="0 0 0" rpy="0 0 ${lidar_zero_yaw}"/>
+  </joint>
+</robot>

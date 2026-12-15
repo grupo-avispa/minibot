@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>minibot_nav</name>
+  <version>1.0.0</version>
+  <description>Bringup scripts and configurations for SLAM Toolbox and the Nav2 stack on Minibot robot.</description>
+  <maintainer email="guillermojmartos@gmail.com">Guillermo J. Martos Aguilera</maintainer>
+  <license>CC-BY-NC-SA-4.0</license>
+  <url type="website">https://github.com/GuilleMartos/minibot</url>
+  <url type="repository">https://github.com/GuilleMartos/minibot</url>
+  <url type="bugtracker">https://github.com/GuilleMartos/minibot/issues</url>
+  <author email="guillermojmartos@gmail.com">Guillermo J. Martos Aguilera</author>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>lifecycle_msgs</exec_depend>
+  <exec_depend>nav2_common</exec_depend>
+  <exec_depend>nav2_rviz_plugins</exec_depend>
+  <exec_depend>navigation2</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
