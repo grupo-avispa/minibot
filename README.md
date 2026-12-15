@@ -27,6 +27,7 @@ Developed by the **AVISPA** research group, Department of Electronic Technology,
 | Path                      | Description                                                                                  |
 | ------------------------- | -------------------------------------------------------------------------------------------- |
 | [source/](source)         | micro-ROS firmware (single PlatformIO project): motors, encoders, IMU, LiDAR, and HRI module. |
+| [ros2/](ros2)             | ROS 2 side: `minibot_description` (URDF/xacro), `minibot_nav` (SLAM Toolbox + Nav2) and a Docker image with a Compose file to run them. |
 | [designs/](designs)       | Mechanical design: Fusion 360 (`.f3z`), STEP, and printable STLs.                            |
 | [schematics/](schematics) | KiCad project for the control PCB (schematic, layout, gerbers, 3D STEP).                     |
 | [datasheets/](datasheets) | Component datasheets (ESP32, JGA25-371, DRV8871, BMI160, LM2596S).                           |
@@ -128,6 +129,19 @@ pio device monitor -b 115200   # open the serial monitor
    ros2 topic list
    ros2 topic echo /scan
    ```
+
+### SLAM and navigation (Docker)
+
+The [ros2/](ros2) folder holds the ROS 2 packages of the robot (`minibot_description`, `minibot_nav`) and a small runtime image (ROS 2 Lyrical, SLAM Toolbox and Nav2, no development packages). With the Agent running and the ESP32 connected:
+
+```bash
+cd ros2
+docker compose up slam                  # make a map
+docker compose exec slam ros2 run nav2_map_server map_saver_cli -f /maps/map
+docker compose up nav                   # navigate on ros2/maps/map.yaml (MAP=other.yaml to change it)
+```
+
+Maps are stored in `ros2/maps`. RViz is not in the image: run `ros2 launch minibot_nav rviz.launch.py` on the host (same `ROS_DOMAIN_ID`).
 
 ### Topics and frames
 
