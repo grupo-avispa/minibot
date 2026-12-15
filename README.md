@@ -1,5 +1,6 @@
 # Minibot
 
+[![Firmware](https://github.com/grupo-avispa/minibot/actions/workflows/firmware.yml/badge.svg)](https://github.com/grupo-avispa/minibot/actions/workflows/firmware.yml)
 [![Docker](https://github.com/grupo-avispa/minibot/actions/workflows/docker.yml/badge.svg)](https://github.com/grupo-avispa/minibot/actions/workflows/docker.yml)
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](LICENSE)
 [![PlatformIO](https://img.shields.io/badge/built%20with-PlatformIO-orange.svg?logo=platformio&logoColor=white)](https://platformio.org/)
