@@ -1,8 +1,8 @@
-# Minibot ROS 2 stack. The micro-ROS agent (ESP32) must be running on the network.
+# Minibot ROS 2 stack: micro-ROS agent (ESP32) + robot description + SLAM or navigation.
+# Settings (domain, agent port, map) are read from .env: cp .env.example .env
 #
 #   docker compose up slam                    # make a map
-#   docker compose up nav                     # navigate on ./maps/map.yaml
-#   MAP=lab.yaml docker compose up nav        # navigate on ./maps/lab.yaml
+#   docker compose up nav                     # navigate on ./maps/$MAP
 #
 # Save the map while SLAM is running:
 #   docker compose exec slam ros2 run nav2_map_server map_saver_cli -f /maps/map
@@ -20,6 +20,14 @@ x-minibot: &minibot
     - ./maps:/maps
 
 services:
+  # micro-ROS agent: bridge between the ESP32 (WiFi, UDP) and ROS 2
+  agent:
+    image: microros/micro-ros-agent:jazzy
+    network_mode: host
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+    command: udp4 --port ${AGENT_PORT:-8888}
+
   # Robot model: TF of the sensors (needed by both modes)
   description:
     <<: *minibot
@@ -29,12 +37,12 @@ services:
   slam:
     <<: *minibot
     profiles: [slam]
-    depends_on: [description]
+    depends_on: [agent, description]
     command: ros2 launch minibot_nav slam.launch.py
 
   # Navigation mode: map server + AMCL + Nav2
   nav:
     <<: *minibot
     profiles: [nav]
-    depends_on: [description]
+    depends_on: [agent, description]
     command: ros2 launch minibot_nav bringup.launch.py map:=/maps/${MAP:-map.yaml}
