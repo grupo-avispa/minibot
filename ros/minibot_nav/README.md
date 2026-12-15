@@ -7,6 +7,7 @@ This package holds the launch files and the configuration to run SLAM Toolbox (m
 ## Usage
 
   * To be able to navigate you have to create a map using SLAM Toolbox. This can be done running `ros2 launch minibot_nav slam.launch.py`. When the map is done, save it with `ros2 run nav2_map_server map_saver_cli -f <path>` while SLAM is running.
+  * The step-by-step guide to map with the keyboard teleop and RViz is in the [main README](../../README.md#mapping-with-keyboard-teleop-and-rviz).
   * To launch the navigation stack on a saved map, run `ros2 launch minibot_nav bringup.launch.py map:=$HOME/maps/my_map.yaml`.
   * To visualize everything, run `ros2 launch minibot_nav rviz.launch.py`. In RViz, *2D Pose Estimate* sets the initial pose (`/initialpose`) and *Nav2 Goal* sends a goal (`/goal_pose`).
 

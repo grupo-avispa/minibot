@@ -144,7 +144,56 @@ docker compose exec slam ros2 run nav2_map_server map_saver_cli -f /maps/map
 docker compose up nav                   # agent + description + Nav2 on ros/maps/$MAP
 ```
 
-Maps are stored in `ros/maps`. RViz is not in the image: run `ros2 launch minibot_nav rviz.launch.py` on the host (same `ROS_DOMAIN_ID`).
+Maps are stored in `ros/maps`. RViz is not in the image: run it on the host (see [below](#mapping-with-keyboard-teleop-and-rviz)).
+
+### Mapping with keyboard teleop and RViz
+
+To build a map, drive the robot around with the keyboard while SLAM Toolbox builds the map and RViz shows it. You need three terminals and a ROS 2 installation on the host (for RViz and the teleop); the SLAM stack itself runs in Docker. All of them must use the same `ROS_DOMAIN_ID` as `ros/.env`.
+
+1. **Start SLAM** (micro-ROS Agent, robot description and SLAM Toolbox) and power on the robot:
+
+   ```bash
+   cd ros
+   docker compose up slam
+   ```
+
+   Check that the ESP32 has connected: the agent log shows its session and `ros2 topic list` shows `/scan`, `/odom` and `/tf`.
+
+2. **Open RViz** with the Minibot configuration (fixed frame `map`):
+
+   ```bash
+   ros2 launch minibot_nav rviz.launch.py
+   ```
+
+   `minibot_nav` has to be built in your host workspace. If you prefer not to, `rviz2 -d ros/minibot_nav/rviz/nav.rviz` loads the same configuration. You should see the robot model, the LiDAR points and the `/map` growing while the robot moves. The costmap, plan and particle displays stay empty in this mode: they only show data in navigation.
+
+3. **Drive with the keyboard**:
+
+   ```bash
+   sudo apt install ros-$ROS_DISTRO-teleop-twist-keyboard    # once
+   ros2 run teleop_twist_keyboard teleop_twist_keyboard
+   ```
+
+   Keep this terminal focused. The main keys are:
+
+   | Key | Action |
+   | --- | ------ |
+   | `i` / `,` | forward / backward |
+   | `j` / `l` | rotate left / right |
+   | `u` `o` `m` `.` | forward and backward while turning |
+   | `k` or space | stop |
+   | `x` / `c` | decrease the linear / angular speed by 10 % |
+
+   The robot moves at 0.2 m/s at most, so lower the speeds before driving. Move slowly and rotate gently (fast turns blur the scan matching), go through the whole room and come back to the starting point to close the loop.
+
+4. **Save the map** from a fourth terminal when RViz shows it complete, before stopping SLAM:
+
+   ```bash
+   cd ros
+   docker compose exec slam ros2 run nav2_map_server map_saver_cli -f /maps/map
+   ```
+
+   It creates `ros/maps/map.yaml` and `ros/maps/map.pgm`. Stop SLAM with `Ctrl+C` and run `docker compose up nav` to navigate on it (`MAP` in `ros/.env` selects another file).
 
 ### Topics and frames
 
