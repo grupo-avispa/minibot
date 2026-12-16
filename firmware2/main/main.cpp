@@ -15,155 +15,148 @@
 
 /**
  * @file main.cpp
- * @brief Minimal micro-ROS example: an std_msgs/Int32 publisher driven by a
- *        timer, running inside a dedicated FreeRTOS task.
+ * @brief Firmware of the Minibot: differential base, LIDAR and IMU published through micro-ROS.
  *
- * The node connects to the micro-ROS Agent over WiFi (UDP), found by multicast discovery.
- * WiFi credentials and the fallback Agent IP/port are defined in include/config_transport.hpp;
- * the firmware brings up the WiFi station itself instead of relying on the ESP-IDF menuconfig.
+ * The node connects to the micro-ROS Agent over WiFi (UDP), found by multicast discovery. WiFi
+ * credentials and the fallback Agent address are defined in include/config_transport.hpp.
  */
 
+#include "bmi160.hpp"
+#include "config_imu.hpp"
+#include "config_lidar.hpp"
+#include "config_robot.hpp"
+#include "config_ros.hpp"
+#include "config_transport.hpp"
+#include "diff_base.hpp"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-
-#include <rcl/rcl.h>
-#include <rcl/error_handling.h>
-#include <rclc/rclc.h>
-#include <rclc/executor.h>
-#include <std_msgs/msg/int32.h>
-
-#ifdef CONFIG_MICRO_ROS_ESP_XRCE_DDS_MIDDLEWARE
-#include <rmw_microros/rmw_microros.h>
-#endif
-
-#include "config_ros.hpp"
-#include "config_transport.hpp"
-#include "macros.hpp"
+#include "ros_node.hpp"
 #include "wifi.hpp"
+#include "xiaomi_lidar.hpp"
 
-/// Stack size (in bytes) for the micro-ROS task. micro-ROS needs a large stack.
-static constexpr uint32_t MICRO_ROS_TASK_STACK = 16384;
-
-/// FreeRTOS priority for the micro-ROS task.
-static constexpr UBaseType_t MICRO_ROS_TASK_PRIORITY = 5;
-
-/// Publisher handle shared between the setup and the timer callback.
-static rcl_publisher_t publisher;
-
-/// Message reused on every publication.
-static std_msgs__msg__Int32 msg;
-
-/**
- * @brief Timer callback. Publishes the current counter value and increments it.
- * @param timer Timer that triggered the callback.
- * @param last_call_time Time of the previous call (unused).
- * @param user_data Opaque user data passed by rcl since Lyrical (unused).
- */
-static void timer_callback(rcl_timer_t* timer, int64_t last_call_time, uintptr_t user_data) {
-  RCLC_UNUSED(last_call_time);
-  RCLC_UNUSED(user_data);
-  if (timer != nullptr) {
-    ESP_LOGI(MACROS_TAG, "Publishing: %d", static_cast<int>(msg.data));
-    RCSOFTCHECK(rcl_publish(&publisher, &msg, nullptr));
-    msg.data++;
-  }
-}
-
-#ifdef CONFIG_MICRO_ROS_ESP_XRCE_DDS_MIDDLEWARE
-/**
- * @brief Sets the micro-ROS Agent address, using automatic discovery if AGENT_DISCOVERY is
- *        enabled. Falls back to the static AGENT_IP and AGENT_PORT (config_transport.hpp) if
- *        discovery is disabled or no Agent answers the multicast request.
- * @param rmw_options RMW init options to fill with the Agent address.
- * @return RCL_RET_OK if an address was set, an error code otherwise.
- */
-static rcl_ret_t setAgentAddress(rmw_init_options_t* rmw_options)
+namespace
 {
-  if (AGENT_DISCOVERY)
-  {
-    if (rmw_uros_discover_agent(rmw_options) == RMW_RET_OK)
-    {
-      ESP_LOGI(MACROS_TAG, "micro-ROS Agent found by discovery");
-      return RCL_RET_OK;
-    }
-    ESP_LOGW(MACROS_TAG, "micro-ROS Agent discovery failed, using %s:%s", AGENT_IP, AGENT_PORT);
-  }
-  return rmw_uros_options_set_udp_address(AGENT_IP, AGENT_PORT, rmw_options);
-}
-#endif
+
+/// Log tag of the firmware.
+constexpr char TAG[] = "minibot";
 
 /**
- * @brief micro-ROS task: initializes the node, publisher, timer and executor,
- *        then spins forever.
- * @param arg Unused task argument.
+ * @brief Builds the configuration of a wheel motor.
+ *
+ * @param pwm_gpio_a GPIO of the MCPWM signal A.
+ * @param pwm_gpio_b GPIO of the MCPWM signal B.
+ * @param mcpwm_group MCPWM group of the motor.
+ * @param encoder_gpio_a GPIO of the encoder signal A.
+ * @param encoder_gpio_b GPIO of the encoder signal B.
+ * @param inverted True if the motor is mounted mirrored.
+ * @return The motor configuration.
  */
-static void micro_ros_task(void* arg) {
-  RCLC_UNUSED(arg);
-  rcl_allocator_t allocator = rcl_get_default_allocator();
-  rclc_support_t support;
-
-  rcl_init_options_t init_options = rcl_get_zero_initialized_init_options();
-  RCCHECK(rcl_init_options_init(&init_options, allocator));
-  RCCHECK(rcl_init_options_set_domain_id(&init_options, ROS_DOMAIN_ID));
-
-#ifdef CONFIG_MICRO_ROS_ESP_XRCE_DDS_MIDDLEWARE
-  // Discover the Agent on the network, or use the static address as a fallback.
-  rmw_init_options_t* rmw_options = rcl_init_options_get_rmw_init_options(&init_options);
-  RCCHECK(setAgentAddress(rmw_options));
-#endif
-
-  // Create the support structure (context) with the configured options.
-  RCCHECK(rclc_support_init_with_options(&support, 0, nullptr, &init_options, &allocator));
-
-  // Create the node.
-  rcl_node_t node;
-  RCCHECK(rclc_node_init_default(&node, ROS_NODE_NAME, "", &support));
-
-  // Create the publisher on the "esp32/counter" topic.
-  RCCHECK(rclc_publisher_init_default(
-      &publisher,
-      &node,
-      ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Int32),
-      "esp32/counter"));
-
-  // Create a 1 Hz timer that triggers the publication (autostart enabled).
-  rcl_timer_t timer;
-  const unsigned int timer_period_ms = 1000;
-  RCCHECK(rclc_timer_init_default2(
-      &timer, &support, RCL_MS_TO_NS(timer_period_ms), timer_callback, true));
-
-  // Create the executor and register the timer.
-  rclc_executor_t executor;
-  RCCHECK(rclc_executor_init(&executor, &support.context, 1, &allocator));
-  RCCHECK(rclc_executor_add_timer(&executor, &timer));
-
-  msg.data = 0;
-
-  ESP_LOGI(MACROS_TAG, "micro-ROS node '%s' ready, publishing on /esp32/counter", ROS_NODE_NAME);
-
-  // Spin forever, servicing the timer.
-  while (true) {
-    rclc_executor_spin_some(&executor, RCL_MS_TO_NS(100));
-    vTaskDelay(pdMS_TO_TICKS(10));
-  }
-
-  // Unreachable, kept for completeness.
-  RCCHECK(rcl_publisher_fini(&publisher, &node));
-  RCCHECK(rcl_node_fini(&node));
-  vTaskDelete(nullptr);
+BdcMotor::Config makeMotorConfig(int pwm_gpio_a, int pwm_gpio_b, int mcpwm_group,
+                                 int encoder_gpio_a, int encoder_gpio_b, bool inverted)
+{
+  BdcMotor::Config config = {};
+  config.pwm_gpio_a = static_cast<gpio_num_t>(pwm_gpio_a);
+  config.pwm_gpio_b = static_cast<gpio_num_t>(pwm_gpio_b);
+  config.mcpwm_group = mcpwm_group;
+  config.pwm_frequency_hz = MOTOR_MCPWM_FREQUENCY_HZ;
+  config.pwm_resolution_hz = MOTOR_MCPWM_RESOLUTION_HZ;
+  config.encoder_gpio_a = static_cast<gpio_num_t>(encoder_gpio_a);
+  config.encoder_gpio_b = static_cast<gpio_num_t>(encoder_gpio_b);
+  config.pcnt_high_limit = MOTOR_ENCODER_PCNT_HIGH_LIMIT;
+  config.pcnt_low_limit = MOTOR_ENCODER_PCNT_LOW_LIMIT;
+  config.pid_kp = MOTOR_PID_KP;
+  config.pid_ki = MOTOR_PID_KI;
+  config.pid_kd = MOTOR_PID_KD;
+  config.pid_period_ms = MOTOR_PID_PERIOD_MS;
+  config.start_reverse = inverted;
+  return config;
 }
 
-extern "C" void app_main(void) {
-  // Bring up WiFi using the credentials from config_transport.hpp.
+/**
+ * @brief Builds the configuration of the differential base from include/config_robot.hpp.
+ *
+ * @return The configuration.
+ */
+DiffBase::Config makeBaseConfig()
+{
+  DiffBase::Config config = {};
+  config.left =
+      makeMotorConfig(LEFT_MOTOR_PWM_GPIO_A, LEFT_MOTOR_PWM_GPIO_B, 0, LEFT_MOTOR_ENCODER_GPIO_A,
+                      LEFT_MOTOR_ENCODER_GPIO_B, LEFT_MOTOR_INVERTED);
+  config.right =
+      makeMotorConfig(RIGHT_MOTOR_PWM_GPIO_A, RIGHT_MOTOR_PWM_GPIO_B, 1, RIGHT_MOTOR_ENCODER_GPIO_A,
+                      RIGHT_MOTOR_ENCODER_GPIO_B, RIGHT_MOTOR_INVERTED);
+  config.left_inverted = LEFT_MOTOR_INVERTED;
+  config.right_inverted = RIGHT_MOTOR_INVERTED;
+  config.wheel_radius_m = WHEEL_RADIUS_M;
+  config.axis_length_m = AXIS_LENGTH_M;
+  config.ticks_per_revolution = ENCODER_TICKS_PER_REVOLUTION;
+  config.min_speed_mps = MIN_LINEAR_SPEED_MPS;
+  config.max_speed_mps = MAX_LINEAR_SPEED_MPS;
+  return config;
+}
+
+/**
+ * @brief Builds the configuration of the LIDAR from include/config_lidar.hpp.
+ *
+ * @return The configuration.
+ */
+XiaomiLidar::Config makeLidarConfig()
+{
+  XiaomiLidar::Config config = {};
+  config.uart_port = static_cast<uart_port_t>(LIDAR_UART_PORT);
+  config.rx_gpio = static_cast<gpio_num_t>(LIDAR_UART_RX_GPIO);
+  config.baud_rate = LIDAR_UART_BAUD_RATE;
+  config.pwm_gpio = static_cast<gpio_num_t>(LIDAR_PWM_GPIO);
+  config.pwm_frequency_hz = LIDAR_PWM_FREQUENCY_HZ;
+  config.pwm_initial_duty_percent = LIDAR_PWM_INITIAL_DUTY_PERCENT;
+  config.desired_rpm = LIDAR_DESIRED_RPM;
+  config.queue_length = LIDAR_QUEUE_LENGTH;
+  config.task_stack_size = LIDAR_TASK_STACK_SIZE;
+  config.task_priority = LIDAR_TASK_PRIORITY;
+  config.task_core = LIDAR_TASK_CORE;
+  return config;
+}
+
+/**
+ * @brief Builds the configuration of the IMU from include/config_imu.hpp.
+ *
+ * @return The configuration.
+ */
+Bmi160::Config makeImuConfig()
+{
+  Bmi160::Config config = {};
+  config.port = static_cast<i2c_port_num_t>(IMU_I2C_PORT);
+  config.sda_gpio = static_cast<gpio_num_t>(IMU_I2C_SDA_GPIO);
+  config.scl_gpio = static_cast<gpio_num_t>(IMU_I2C_SCL_GPIO);
+  config.frequency_hz = IMU_I2C_FREQUENCY_HZ;
+  config.address = IMU_I2C_ADDRESS;
+  config.accel_range_g = IMU_ACCEL_RANGE_G;
+  config.gyro_range_dps = IMU_GYRO_RANGE_DPS;
+  return config;
+}
+
+}  // namespace
+
+extern "C" void app_main(void)
+{
   wifi_connect(WIFI_SSID, WIFI_PASSWORD, WIFI_MAXIMUM_RETRY);
 
-  // Pin the micro-ROS task to the APP CPU so the PRO CPU can handle WiFi.
-  xTaskCreate(
-      micro_ros_task,
-      "uros_task",
-      MICRO_ROS_TASK_STACK,
-      nullptr,
-      MICRO_ROS_TASK_PRIORITY,
-      nullptr);
+  // The devices live as long as the firmware.
+  static DiffBase base(makeBaseConfig());
+  static XiaomiLidar lidar(makeLidarConfig());
+  static Bmi160 imu(makeImuConfig());
+
+  base.start();
+  lidar.begin();
+  Bmi160 * imu_in_use = imu.begin() ? &imu : nullptr;
+  if (imu_in_use == nullptr)
+  {
+    ESP_LOGW(TAG, "The IMU is not available: /imu/data_raw will not be published");
+  }
+
+  static RosNode node(base, lidar, imu_in_use);
+  xTaskCreatePinnedToCore(&RosNode::taskEntry, "micro_ros", MICRO_ROS_TASK_STACK, &node,
+                          MICRO_ROS_TASK_PRIORITY, nullptr, MICRO_ROS_TASK_CORE);
 }
