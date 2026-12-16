@@ -46,5 +46,5 @@ If your shell sources a system ROS 2 (`/opt/ros/...` or a colcon workspace), its
 
 ## Notes
 
-- The first build compiles micro-ROS from source and takes several minutes. If you add the submodule or change `custom.meta` after a previous build, delete `.pio/build` so CMake reconfigures.
+- The first build compiles micro-ROS from source and takes several minutes. If you add the submodule or change `app-colcon.meta` after a previous build, delete `.pio/build` so CMake reconfigures.
 - To rebuild micro-ROS from scratch: `./build.sh run -t clean-microros`, then build again.

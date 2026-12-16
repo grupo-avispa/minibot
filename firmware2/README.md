@@ -1,20 +1,23 @@
-# ESP32 micro-ROS template using PlatformIO
-![ROS2](https://img.shields.io/badge/ros2-rolling-blue?logo=ros&logoColor=white)
-![Espressif](https://img.shields.io/badge/Espressif-ESP32--S3-E7352C?logo=espressif&logoColor=white)
-![License](https://img.shields.io/github/license/grupo-avispa/micro-ros-esp32-template)
+# Minibot firmware (ESP-IDF)
 
-A professional-grade firmware template for ESP32 microcontrollers running [micro-ROS](https://micro.ros.org/) with FreeRTOS multitasking support. Built with [PlatformIO](https://platformio.org/) on top of the **ESP-IDF** framework, this template provides a solid foundation for building distributed robotics systems with ROS 2 integration.
-
-> **Note:** This template uses the ESP-IDF framework (`framework = espidf`) together with the [`micro_ros_espidf_component`](https://github.com/micro-ROS/micro_ros_espidf_component), which is vendored as a **git submodule** under `components/`. It is **not** the Arduino-based `micro_ros_platformio` library.
+Firmware of the Minibot on an ESP32-S3 with [micro-ROS](https://micro.ros.org/), built with [PlatformIO](https://platformio.org/) on top of the **ESP-IDF** framework and the [`micro_ros_espidf_component`](https://github.com/micro-ROS/micro_ros_espidf_component), which is a **git submodule** under `components/`.
 
 ## Features
 
-- **micro-ROS Integration**: Full ROS 2 publisher/subscriber capabilities over WiFi
-- **ESP-IDF native**: Uses ESP-IDF APIs (`esp_log`, FreeRTOS, `esp_wifi`) directly
-- **In-code configuration**: WiFi and Agent settings live in a version-controlled header
-- **Modular WiFi library**: Reusable, self-contained station bring-up under `lib/wifi/`
-- **FreeRTOS Multitasking**: Concurrent task execution with priority-based scheduling
-- **micro-ROS as a submodule**: Reproducible builds, kept in sync with upstream
+- **Differential base**: two brushed DC motors with encoders, MCPWM drivers and a PID per wheel, moved with `/cmd_vel`
+- **Odometry**: integrated from the wheel encoders, published on `/odom` and as the `odom` to `base_link` transform on `/tf`
+- **LIDAR**: 3irobotix Delta-2A, published on `/scan` as one `sensor_msgs/LaserScan` of 360 degrees per revolution
+- **IMU**: BMI160 over I2C, published on `/imu/data_raw`
+- **Reconnection**: if the Agent is lost, the robot stops and the ROS entities are created again when it comes back
+- **In-code configuration**: pins, mechanics and ROS names live in version-controlled headers under `include/`
+
+| Direction | Topic           | Type                     |
+| --------- | --------------- | ------------------------ |
+| Subscribe | `/cmd_vel`      | `geometry_msgs/Twist`    |
+| Publish   | `/scan`         | `sensor_msgs/LaserScan`  |
+| Publish   | `/odom`         | `nav_msgs/Odometry`      |
+| Publish   | `/tf`           | `tf2_msgs/TFMessage`     |
+| Publish   | `/imu/data_raw` | `sensor_msgs/Imu`        |
 
 ## Dependencies
 - [PlatformIO](https://docs.platformio.org/) (Cross-platform build system). The official `espressif32@6.13.0` platform is pinned in `platformio.ini`
@@ -29,7 +32,8 @@ A professional-grade firmware template for ESP32 microcontrollers running [micro
 This repository uses a git submodule for the micro-ROS component, so clone it recursively:
 
 ```bash
-git clone --recurse-submodules https://github.com/grupo-avispa/micro-ros-esp32-template.git
+git clone --recurse-submodules https://github.com/grupo-avispa/minibot.git
+cd minibot/firmware2
 ```
 
 or, if you already cloned it:
@@ -86,17 +90,20 @@ The transport itself is selected in `platformio.ini` (`board_microros_transport 
 
 > **Security:** `config_transport.hpp` holds your WiFi credentials. Avoid committing real credentials to a public repository.
 
-### ROS 2 node settings
+### Robot settings
 
-Node-level parameters are defined in [`include/config_ros.hpp`](include/config_ros.hpp):
+Everything that depends on the hardware or on the ROS names is a `constexpr` in `include/`:
 
-```cpp
-/// ROS 2 Domain ID for network isolation (0-232)
-static constexpr uint32_t ROS_DOMAIN_ID = 0;
+| File | Content |
+| ---- | ------- |
+| [`config_ros.hpp`](include/config_ros.hpp) | Domain id, node, topics, frames and periods |
+| [`config_robot.hpp`](include/config_robot.hpp) | Motor pins, MCPWM, PID gains, wheel radius and axis length, speed limits |
+| [`config_lidar.hpp`](include/config_lidar.hpp) | UART and PWM pins, desired speed of the LIDAR |
+| [`config_imu.hpp`](include/config_imu.hpp) | I2C pins and address, measurement ranges |
 
-/// ROS 2 Node name
-static char ROS_NODE_NAME[] = "esp32_node";
-```
+> **Check the IMU pins** in `config_imu.hpp` against the wiring of your board: the defaults (GPIO 8 and 9) are not the ones used by the Arduino firmware, because GPIO 13 and 14 are the right wheel encoder here.
+
+The `tf2_msgs` package is not part of micro-ROS: it lives in [`extra_packages/`](extra_packages) and `scripts/install_extra_packages.py` copies it into the component before building. After adding a package, rebuild micro-ROS from scratch (see [Rebuilding micro-ROS from scratch](#rebuilding-micro-ros-from-scratch)).
 
 ## Building and Flashing
 
@@ -118,7 +125,7 @@ A [`docker-compose.yml`](docker-compose.yml) is provided with ready-to-use micro
 | `serial-agent0` | Serial Agent over `/dev/ttyUSB0`, for USB-connected boards                             |
 | `base`          | `microros/base:rolling` dev container with the ROS 2 tooling                           |
 
-Start the UDP Agent (used by the WiFi transport in this template):
+Start the UDP Agent (used by the WiFi transport):
 
 ```bash
 docker compose up udp-agent
@@ -147,16 +154,19 @@ Monitor device output:
 ./build.sh run -t monitor
 ```
 
-You should see the node come up and start publishing:
+You should see the WiFi connection, the LIDAR speed and the connection with the Agent:
 ```
-I (1234) micro_ros: micro-ROS node 'esp32_node' ready, publishing on /esp32/counter
-I (2234) micro_ros: Publishing: 0
-I (3234) micro_ros: Publishing: 1
+I (4484) wifi: Connected to WiFi SSID 'your_ssid'
+I (6120) ros_node: micro-ROS Agent found by discovery
+I (8420) ros_node: Connected to the micro-ROS Agent
+I (10100) xiaomi_lidar: Speed 315 RPM (desired 315), duty 6880
 ```
 
-And on the ROS 2 side:
+And on the ROS 2 side (use the `ROS_DOMAIN_ID` of `config_ros.hpp`):
 ```bash
-ros2 topic echo /esp32/counter
+ros2 topic hz /scan
+ros2 topic echo /odom
+ros2 topic pub --rate 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.1}}"
 ```
 
 ## Debugging (ESP32-S3 built-in JTAG)
@@ -176,60 +186,35 @@ The debug settings in `platformio.ini` work around problems of the default tooli
 | `debug_port = :3333`                                        | PlatformIO Core 6.2 starts OpenOCD in pipe mode with `gdb port pipe`, which OpenOCD 0.12 no longer accepts |
 | `debug_load_mode = manual`                                  | OpenOCD fails to erase the flash when GDB runs `load`                                                      |
 
-## The example: a timer-driven publisher
+## Task architecture
 
-[`main/main.cpp`](main/main.cpp) implements a minimal `std_msgs/Int32` publisher running inside a dedicated FreeRTOS task (`micro_ros_task`):
+| Task            | Core | Priority | Purpose                                                              |
+| --------------- | ---- | -------- | -------------------------------------------------------------------- |
+| **micro_ros**   | 1    | 5        | Connection with the Agent, scan assembly, timers and executor         |
+| **lidar_serial**| 0    | 1        | Reads the LIDAR UART, controls its speed and queues the scan chunks   |
+| `pid_loop`      | -    | timer    | One `esp_timer` per motor runs the speed PID every 10 ms              |
 
-1. `app_main()` brings up WiFi via the `wifi` library and spawns the micro-ROS task.
-2. The task initializes the node, a publisher on `/esp32/counter`, a 1 Hz timer and an executor.
-3. On every timer tick, `timer_callback()` publishes an incrementing counter.
-
-Error handling uses the `RCCHECK` / `RCSOFTCHECK` macros from [`include/macros.hpp`](include/macros.hpp), which log via `ESP_LOG` and abort the task on fatal errors.
-
-The WiFi station bring-up is isolated in a self-contained, reusable PlatformIO library ([`lib/wifi/`](lib/wifi/)) that takes the credentials as parameters:
-
-```cpp
-wifi_connect(WIFI_SSID, WIFI_PASSWORD, WIFI_MAXIMUM_RETRY);
-```
-
-To publish your own data, create additional publishers/subscribers in `micro_ros_task()` and add them to the executor:
-
-```cpp
-RCCHECK(rclc_publisher_init_default(
-    &my_publisher,
-    &node,
-    ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Int32),
-    "my_topic"));
-```
-
-## Task Architecture
-
-The example runs a single micro-ROS task; add your own FreeRTOS tasks (sensor reading, processing, etc.) and communicate with the executor through thread-safe queues.
-
-| Task          | Priority | Purpose                                   |
-| ------------- | -------- | ----------------------------------------- |
-| **uros_task** | 5        | Runs the micro-ROS node, timer & executor |
+The LIDAR task sends chunks of about 22 degrees through a queue. The micro-ROS task joins them into a full revolution (`ScanAssembler`) and publishes it.
 
 ## Project structure
 
 ```
 .
 ├── main/
-│   └── main.cpp                     # micro-ROS node, publisher and FreeRTOS task + app_main
-├── include/
-│   ├── config_ros.hpp               # ROS 2 node settings (name, domain id)
-│   ├── config_transport.hpp         # WiFi credentials and micro-ROS Agent address
-│   └── macros.hpp                   # RCCHECK / RCSOFTCHECK error-handling macros
+│   ├── main.cpp                     # builds the configuration and starts the devices and the node
+│   ├── ros_node.hpp / ros_node.cpp  # micro-ROS node: entities, reconnection, publishers, /cmd_vel
+│   └── idf_component.yml            # bdc_motor and pid_ctrl managed components
+├── include/                         # config_*.hpp (hardware and ROS settings), macros.hpp
 ├── lib/
-│   └── wifi/                        # self-contained WiFi station library
-│       ├── wifi.hpp
-│       └── wifi.cpp
-├── components/
-│   └── micro_ros_espidf_component/  # micro-ROS component (git submodule)
-├── build.sh                         # PlatformIO wrapper that strips the host ROS environment
-├── docs/                            # extra documentation (build environment)
-├── scripts/sanitize_env.py          # PlatformIO pre-script: installs Python deps, strips host ROS env
-├── custom.meta                      # micro-ROS (rmw) build configuration
+│   ├── motors/                      # BdcMotor (MCPWM + PCNT + PID) and DiffBase (kinematics, odometry)
+│   ├── lidar/                       # XiaomiLidar driver, frame parser and ScanAssembler
+│   ├── imu/                         # Bmi160 driver
+│   └── wifi/                        # WiFi station bring-up
+├── extra_packages/tf2_msgs/         # ROS package added to the micro-ROS build
+├── config/ekf.yaml                  # robot_localization configuration
+├── components/micro_ros_espidf_component/  # micro-ROS component (git submodule)
+├── scripts/                         # PlatformIO pre-scripts
+├── app-colcon.meta                      # micro-ROS (rmw) build configuration
 └── platformio.ini
 ```
 

@@ -33,7 +33,7 @@ services:
     ipc: host
     tty: true
     environment:
-      - ROS_DOMAIN_ID=11
+      - ROS_DOMAIN_ID=42
       - FASTDDS_BUILTIN_TRANSPORTS=UDPv4
     command: udp4 --port 9999 --discovery 7400
     restart: unless-stopped
