@@ -1,0 +1,13 @@
+BasedOnStyle: Google
+BreakBeforeBraces: Allman
+ColumnLimit: 100
+IndentWidth: 2
+AccessModifierOffset: -2
+PointerAlignment: Middle
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortFunctionsOnASingleLine: None
+AllowShortBlocksOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortLambdasOnASingleLine: None
+DerivePointerAlignment: false
+SortIncludes: false

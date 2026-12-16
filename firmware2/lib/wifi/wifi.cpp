@@ -30,7 +30,8 @@
 #include "freertos/event_groups.h"
 #include "nvs_flash.h"
 
-namespace {
+namespace
+{
 
 /// Log tag for the WiFi module.
 constexpr char TAG[] = "wifi";
@@ -57,21 +58,30 @@ int s_max_retry = 10;
  * @param event_id Event identifier.
  * @param event_data Event payload.
  */
-void wifi_event_handler(void* arg, esp_event_base_t event_base,
-                        int32_t event_id, void* event_data) {
+void wifi_event_handler(void * arg, esp_event_base_t event_base, int32_t event_id,
+                        void * event_data)
+{
   (void)arg;
-  if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START) {
+  if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START)
+  {
     esp_wifi_connect();
-  } else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
-    if (s_retry_num < s_max_retry) {
+  }
+  else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED)
+  {
+    if (s_retry_num < s_max_retry)
+    {
       esp_wifi_connect();
       s_retry_num++;
       ESP_LOGI(TAG, "Retrying WiFi connection (%d/%d)", s_retry_num, s_max_retry);
-    } else {
+    }
+    else
+    {
       xEventGroupSetBits(s_wifi_event_group, WIFI_FAIL_BIT);
     }
-  } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
-    auto* event = static_cast<ip_event_got_ip_t*>(event_data);
+  }
+  else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP)
+  {
+    auto * event = static_cast<ip_event_got_ip_t *>(event_data);
     ESP_LOGI(TAG, "Got IP: " IPSTR, IP2STR(&event->ip_info.ip));
     s_retry_num = 0;
     xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
@@ -80,13 +90,15 @@ void wifi_event_handler(void* arg, esp_event_base_t event_base,
 
 }  // namespace
 
-void wifi_connect(const char* ssid, const char* password, int max_retry) {
+void wifi_connect(const char * ssid, const char * password, int max_retry)
+{
   s_max_retry = max_retry;
   s_retry_num = 0;
 
   // Initialize NVS, required by the WiFi driver to store calibration data.
   esp_err_t ret = nvs_flash_init();
-  if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+  if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND)
+  {
     ESP_ERROR_CHECK(nvs_flash_erase());
     ret = nvs_flash_init();
   }
@@ -101,15 +113,14 @@ void wifi_connect(const char* ssid, const char* password, int max_retry) {
   wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
   ESP_ERROR_CHECK(esp_wifi_init(&cfg));
 
-  ESP_ERROR_CHECK(esp_event_handler_register(
-      WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, nullptr));
-  ESP_ERROR_CHECK(esp_event_handler_register(
-      IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_event_handler, nullptr));
+  ESP_ERROR_CHECK(
+      esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, nullptr));
+  ESP_ERROR_CHECK(
+      esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_event_handler, nullptr));
 
   wifi_config_t wifi_config = {};
-  std::strncpy(reinterpret_cast<char*>(wifi_config.sta.ssid), ssid,
-               sizeof(wifi_config.sta.ssid));
-  std::strncpy(reinterpret_cast<char*>(wifi_config.sta.password), password,
+  std::strncpy(reinterpret_cast<char *>(wifi_config.sta.ssid), ssid, sizeof(wifi_config.sta.ssid));
+  std::strncpy(reinterpret_cast<char *>(wifi_config.sta.password), password,
                sizeof(wifi_config.sta.password));
 
   ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
@@ -119,12 +130,15 @@ void wifi_connect(const char* ssid, const char* password, int max_retry) {
   ESP_LOGI(TAG, "Connecting to WiFi SSID '%s'...", ssid);
 
   // Block until the station connects or exhausts all retries.
-  EventBits_t bits = xEventGroupWaitBits(
-      s_wifi_event_group, WIFI_CONNECTED_BIT | WIFI_FAIL_BIT, pdFALSE, pdFALSE, portMAX_DELAY);
+  EventBits_t bits = xEventGroupWaitBits(s_wifi_event_group, WIFI_CONNECTED_BIT | WIFI_FAIL_BIT,
+                                         pdFALSE, pdFALSE, portMAX_DELAY);
 
-  if (bits & WIFI_CONNECTED_BIT) {
+  if (bits & WIFI_CONNECTED_BIT)
+  {
     ESP_LOGI(TAG, "Connected to WiFi SSID '%s'", ssid);
-  } else {
+  }
+  else
+  {
     ESP_LOGE(TAG, "Failed to connect to WiFi SSID '%s'", ssid);
   }
 }

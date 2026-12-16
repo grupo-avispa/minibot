@@ -31,6 +31,6 @@
  * @param password WiFi network password (WPA/WPA2).
  * @param max_retry Maximum number of connection retries before giving up.
  */
-void wifi_connect(const char* ssid, const char* password, int max_retry = 10);
+void wifi_connect(const char * ssid, const char * password, int max_retry = 10);
 
-#endif // WIFI_HPP
+#endif  // WIFI_HPP
