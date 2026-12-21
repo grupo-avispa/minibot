@@ -25,7 +25,7 @@ This package holds the launch files and the configuration to run SLAM Toolbox (m
 |---|---|
 | [`params/slam.yaml`](params/slam.yaml) | Tuned for the Delta-2A (5 Hz) and wheel-only odometry |
 | [`params/ekf.yaml`](params/ekf.yaml) | Fuses the speeds of the wheel odometry with the yaw rate of the gyroscope. It does not publish the `odom` to `base_link` transform, the firmware does |
-| [`params/nav2.yaml`](params/nav2.yaml) | Differential robot of Ø 22 cm. `enable_stamped_cmd_vel: false` (the ESP32 uses `Twist`). The `collision_monitor` publishes on `cmd_vel` |
+| [`params/nav2.yaml`](params/nav2.yaml) | Differential robot of Ø 22 cm. `enable_stamped_cmd_vel: true` (the ESP32 uses `TwistStamped`). The `collision_monitor` publishes on `cmd_vel` |
 
 ## Navigation plugins
 

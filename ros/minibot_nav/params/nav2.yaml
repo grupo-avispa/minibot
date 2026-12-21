@@ -1,10 +1,10 @@
 # Nav2 (ROS 2 Jazzy) for Minibot: differential drive, diameter ~0.23 m with wheels, 0.2 m/s.
 # Footprint: robot_radius 0.13 m (the wheels stick out up to 0.113 m from the center).
 
-# For all the Nav2 nodes: the ESP32 (micro-ROS) listens to geometry_msgs/Twist on cmd_vel.
+# For all the Nav2 nodes: the ESP32 (micro-ROS) listens to geometry_msgs/TwistStamped on cmd_vel.
 /**:
   ros__parameters:
-    enable_stamped_cmd_vel: false
+    enable_stamped_cmd_vel: true
 
 # Lifecycle manager of minibot_nav/launch/navigation.launch.py (used by bringup.launch.py).
 # bond_timeout: 4 s by default, and the manager only waits HALF of it (2 s) for the bond of each
