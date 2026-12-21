@@ -194,6 +194,8 @@ private:
   XiaomiLidar & lidar_;
   /** @brief IMU, or nullptr. */
   Bmi160 * imu_;
+  /** @brief Number of consecutive failed IMU reads. */
+  int imu_failed_reads_ = 0;
   /** @brief Joins the LIDAR chunks into revolutions. */
   ScanAssembler assembler_;
 

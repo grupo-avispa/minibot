@@ -60,6 +60,9 @@ constexpr float LIDAR_RANGE_MIN_M = 0.1f;
 /// Maximum range of the LIDAR in meters.
 constexpr float LIDAR_RANGE_MAX_M = 6.0f;
 
+/// Number of consecutive failed IMU reads between two warnings.
+constexpr int IMU_READ_FAILURES_BETWEEN_WARNINGS = 250;
+
 /// Value of pi.
 constexpr float PI = 3.14159265358979f;
 
@@ -162,6 +165,11 @@ void RosNode::initMessages()
   imu_msg_.header.frame_id.capacity = imu_msg_.header.frame_id.size + 1;
   // The sensor does not estimate the orientation (REP 145).
   imu_msg_.orientation_covariance[0] = -1.0;
+  for (size_t i = 0; i < 3; ++i)
+  {
+    imu_msg_.angular_velocity_covariance[i * 4] = IMU_GYRO_VARIANCE;
+    imu_msg_.linear_acceleration_covariance[i * 4] = IMU_ACCEL_VARIANCE;
+  }
 
   std::memset(&cmd_vel_msg_, 0, sizeof(cmd_vel_msg_));
 }
@@ -415,10 +423,19 @@ void RosNode::publishOdometry()
 void RosNode::publishImu()
 {
   Bmi160::Sample sample;
-  if (imu_ == nullptr || !imu_->read(sample))
+  if (imu_ == nullptr)
   {
     return;
   }
+  if (!imu_->read(sample))
+  {
+    if (++imu_failed_reads_ % IMU_READ_FAILURES_BETWEEN_WARNINGS == 1)
+    {
+      ESP_LOGW(TAG, "Cannot read the IMU (%d consecutive failures)", imu_failed_reads_);
+    }
+    return;
+  }
+  imu_failed_reads_ = 0;
   setStamp(nowNs(), imu_msg_.header.stamp);
   imu_msg_.linear_acceleration.x = sample.acceleration[0];
   imu_msg_.linear_acceleration.y = sample.acceleration[1];

@@ -52,6 +52,10 @@ public:
     int accel_range_g;
     /** @brief Full scale range of the gyroscope in degrees per second. */
     int gyro_range_dps;
+    /** @brief Number of samples averaged to estimate the gyroscope bias at start (0 disables). */
+    int calibration_samples;
+    /** @brief Largest peak-to-peak gyroscope noise accepted during the calibration in rad/s. */
+    float calibration_max_noise_rads;
   };
 
   /**
@@ -83,14 +87,18 @@ public:
   Bmi160 & operator=(Bmi160 &&) = delete;
 
   /**
-   * @brief Opens the bus, resets the sensor and starts the measurements.
+   * @brief Opens the bus, resets the sensor, starts the measurements and estimates the gyroscope
+   *        bias.
+   *
+   * The robot must be still while this function runs. If it moves, the bias is not applied and
+   * the gyroscope is published as measured.
    *
    * @return True if the sensor answered and was configured.
    */
   bool begin();
 
   /**
-   * @brief Reads the last measurement.
+   * @brief Reads the last measurement, with the gyroscope bias removed.
    *
    * @param sample Receives the measurement.
    * @return True if the read succeeded.
@@ -98,6 +106,28 @@ public:
   bool read(Sample & sample);
 
 private:
+  /**
+   * @brief Reads the last measurement as it comes from the sensor.
+   *
+   * @param sample Receives the measurement.
+   * @return True if the read succeeded.
+   */
+  bool readRaw(Sample & sample);
+
+  /**
+   * @brief Estimates the gyroscope bias averaging samples taken while the robot is still.
+   *
+   * The bias is left at zero if the sensor cannot be read or if the noise is too large.
+   */
+  void calibrateGyroscope();
+
+  /**
+   * @brief Checks that both sensors are in normal mode and that the sensor reports no error.
+   *
+   * @return True if the sensor is running.
+   */
+  bool checkStatus();
+
   /**
    * @brief Writes one register.
    *
@@ -127,6 +157,8 @@ private:
   float accel_scale_ = 0.0f;
   /** @brief Conversion from gyroscope counts to rad/s. */
   float gyro_scale_ = 0.0f;
+  /** @brief Gyroscope bias in rad/s around x, y and z, subtracted from every measurement. */
+  std::array<float, 3> gyro_bias_ = {0.0f, 0.0f, 0.0f};
 };
 
 #endif  // BMI160_HPP

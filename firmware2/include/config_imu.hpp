@@ -52,6 +52,22 @@ inline constexpr int IMU_ACCEL_RANGE_G = 16;
 /// Full scale range of the gyroscope in degrees per second (125, 250, 500, 1000 or 2000).
 inline constexpr int IMU_GYRO_RANGE_DPS = 2000;
 
+/// Number of samples averaged at start to estimate the gyroscope bias (0 disables it).
+///
+/// The samples are taken every 5 ms, so 200 of them last one second. The robot must be still.
+inline constexpr int IMU_CALIBRATION_SAMPLES = 200;
+
+/// Largest peak-to-peak gyroscope noise in rad/s accepted by the calibration.
+///
+/// If the robot moves while it runs, the noise is larger and the calibration is discarded.
+inline constexpr float IMU_CALIBRATION_MAX_NOISE_RADS = 0.05f;
+
+/// Variance of the angular velocity in (rad/s)^2, used by the EKF to weight the gyroscope.
+inline constexpr double IMU_GYRO_VARIANCE = 1e-4;
+
+/// Variance of the linear acceleration in (m/s^2)^2.
+inline constexpr double IMU_ACCEL_VARIANCE = 1e-2;
+
 /** @} */
 
 #endif  // CONFIG_IMU_HPP

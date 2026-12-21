@@ -20,6 +20,8 @@
 
 #include "bmi160.hpp"
 
+#include <algorithm>
+
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -34,6 +36,10 @@ constexpr char TAG[] = "bmi160";
 constexpr uint8_t REG_CHIP_ID = 0x00;
 /// First register of the gyroscope data. The accelerometer data follows it.
 constexpr uint8_t REG_DATA_GYRO = 0x0C;
+/// Error register.
+constexpr uint8_t REG_ERR = 0x02;
+/// Power mode status register.
+constexpr uint8_t REG_PMU_STATUS = 0x03;
 /// Accelerometer configuration register (output data rate and bandwidth).
 constexpr uint8_t REG_ACC_CONF = 0x40;
 /// Accelerometer range register.
@@ -49,6 +55,8 @@ constexpr uint8_t REG_CMD = 0x7E;
 constexpr uint8_t CHIP_ID = 0xD1;
 /// Command that resets the sensor.
 constexpr uint8_t CMD_SOFT_RESET = 0xB6;
+/// Value of the power mode status with both sensors in normal mode.
+constexpr uint8_t PMU_STATUS_NORMAL = 0x14;
 /// Command that sets the accelerometer in normal mode.
 constexpr uint8_t CMD_ACCEL_NORMAL = 0x11;
 /// Command that sets the gyroscope in normal mode.
@@ -58,8 +66,14 @@ constexpr uint8_t CONF_400HZ_NORMAL = 0x2A;
 
 /// Time the sensor needs after a reset in milliseconds.
 constexpr uint32_t RESET_DELAY_MS = 100;
-/// Time the sensors need to start in milliseconds.
-constexpr uint32_t START_DELAY_MS = 100;
+/// Time the accelerometer needs to start in milliseconds (3.8 ms typical).
+constexpr uint32_t ACCEL_START_DELAY_MS = 10;
+/// Time the gyroscope needs to start in milliseconds (55 ms typical).
+constexpr uint32_t GYRO_START_DELAY_MS = 100;
+/// Time between two writes of the configuration in milliseconds.
+constexpr uint32_t WRITE_DELAY_MS = 2;
+/// Time between two samples of the calibration in milliseconds.
+constexpr uint32_t CALIBRATION_PERIOD_MS = 5;
 /// Timeout of the I2C transfers in milliseconds.
 constexpr int TRANSFER_TIMEOUT_MS = 50;
 
@@ -186,22 +200,124 @@ bool Bmi160::begin()
     return false;
   }
 
-  const bool configured =
-      writeRegister(REG_ACC_CONF, CONF_400HZ_NORMAL) && writeRegister(REG_ACC_RANGE, accel_range) &&
-      writeRegister(REG_GYR_CONF, CONF_400HZ_NORMAL) && writeRegister(REG_GYR_RANGE, gyro_range) &&
-      writeRegister(REG_CMD, CMD_ACCEL_NORMAL);
-  vTaskDelay(pdMS_TO_TICKS(START_DELAY_MS));
-  if (!configured || !writeRegister(REG_CMD, CMD_GYRO_NORMAL))
+  // After a reset both sensors are suspended and the configuration registers must not be written
+  // in that mode: start them first, then configure them.
+  if (!writeRegister(REG_CMD, CMD_ACCEL_NORMAL))
   {
-    ESP_LOGE(TAG, "Cannot configure the IMU");
+    ESP_LOGE(TAG, "Cannot start the accelerometer");
     return false;
   }
-  vTaskDelay(pdMS_TO_TICKS(START_DELAY_MS));
+  vTaskDelay(pdMS_TO_TICKS(ACCEL_START_DELAY_MS));
+  if (!writeRegister(REG_CMD, CMD_GYRO_NORMAL))
+  {
+    ESP_LOGE(TAG, "Cannot start the gyroscope");
+    return false;
+  }
+  vTaskDelay(pdMS_TO_TICKS(GYRO_START_DELAY_MS));
+
+  const std::array<std::array<uint8_t, 2>, 4> configuration = {{
+      {REG_ACC_CONF, CONF_400HZ_NORMAL},
+      {REG_ACC_RANGE, accel_range},
+      {REG_GYR_CONF, CONF_400HZ_NORMAL},
+      {REG_GYR_RANGE, gyro_range},
+  }};
+  for (const auto & entry : configuration)
+  {
+    uint8_t stored = 0;
+    if (!writeRegister(entry[0], entry[1]))
+    {
+      ESP_LOGE(TAG, "Cannot configure the IMU (register 0x%02X)", entry[0]);
+      return false;
+    }
+    vTaskDelay(pdMS_TO_TICKS(WRITE_DELAY_MS));
+    if (!readRegisters(entry[0], &stored, 1) || stored != entry[1])
+    {
+      ESP_LOGE(TAG, "Register 0x%02X reads 0x%02X, expected 0x%02X", entry[0], stored, entry[1]);
+      return false;
+    }
+  }
+  if (!checkStatus())
+  {
+    return false;
+  }
+
+  calibrateGyroscope();
   ESP_LOGI(TAG, "IMU ready");
   return true;
 }
 
+bool Bmi160::checkStatus()
+{
+  uint8_t status = 0;
+  uint8_t error = 0;
+  if (!readRegisters(REG_PMU_STATUS, &status, 1) || !readRegisters(REG_ERR, &error, 1))
+  {
+    ESP_LOGE(TAG, "Cannot read the status of the IMU");
+    return false;
+  }
+  if (status != PMU_STATUS_NORMAL || error != 0)
+  {
+    ESP_LOGE(TAG, "IMU not running: power status 0x%02X, error 0x%02X", status, error);
+    return false;
+  }
+  return true;
+}
+
+void Bmi160::calibrateGyroscope()
+{
+  if (config_.calibration_samples <= 0)
+  {
+    return;
+  }
+  std::array<float, 3> sum = {0.0f, 0.0f, 0.0f};
+  std::array<float, 3> minimum = {1e9f, 1e9f, 1e9f};
+  std::array<float, 3> maximum = {-1e9f, -1e9f, -1e9f};
+  Sample sample;
+  for (int count = 0; count < config_.calibration_samples; ++count)
+  {
+    if (!readRaw(sample))
+    {
+      ESP_LOGW(TAG, "Gyroscope calibration skipped: cannot read the IMU");
+      return;
+    }
+    for (size_t i = 0; i < 3; ++i)
+    {
+      sum[i] += sample.angular_velocity[i];
+      minimum[i] = std::min(minimum[i], sample.angular_velocity[i]);
+      maximum[i] = std::max(maximum[i], sample.angular_velocity[i]);
+    }
+    vTaskDelay(pdMS_TO_TICKS(CALIBRATION_PERIOD_MS));
+  }
+  for (size_t i = 0; i < 3; ++i)
+  {
+    if (maximum[i] - minimum[i] > config_.calibration_max_noise_rads)
+    {
+      ESP_LOGW(TAG, "Gyroscope calibration skipped: the robot is moving");
+      return;
+    }
+  }
+  for (size_t i = 0; i < 3; ++i)
+  {
+    gyro_bias_[i] = sum[i] / static_cast<float>(config_.calibration_samples);
+  }
+  ESP_LOGI(TAG, "Gyroscope bias: %.5f %.5f %.5f rad/s", gyro_bias_[0], gyro_bias_[1],
+           gyro_bias_[2]);
+}
+
 bool Bmi160::read(Sample & sample)
+{
+  if (!readRaw(sample))
+  {
+    return false;
+  }
+  for (size_t i = 0; i < 3; ++i)
+  {
+    sample.angular_velocity[i] -= gyro_bias_[i];
+  }
+  return true;
+}
+
+bool Bmi160::readRaw(Sample & sample)
 {
   std::array<uint8_t, DATA_BYTES> data;
   if (!readRegisters(REG_DATA_GYRO, data.data(), data.size()))

@@ -134,6 +134,8 @@ Bmi160::Config makeImuConfig()
   config.address = IMU_I2C_ADDRESS;
   config.accel_range_g = IMU_ACCEL_RANGE_G;
   config.gyro_range_dps = IMU_GYRO_RANGE_DPS;
+  config.calibration_samples = IMU_CALIBRATION_SAMPLES;
+  config.calibration_max_noise_rads = IMU_CALIBRATION_MAX_NOISE_RADS;
   return config;
 }
 
