@@ -7,6 +7,8 @@ Unreleased
 Added
 ^^^^^
 
+* ``RosNode::stopIfCommandIsStale()``: the robot stops when no ``/cmd_vel`` arrives for ``CMD_VEL_TIMEOUT_MS`` (500 ms). Before, a controller that died or a WiFi that dropped left the robot with the last velocity (it only stopped when the Agent was lost).
+
 * ``/info`` returns a ``diagnostics`` field with the scan frames received, the frames rejected by the checksum and the revolutions dropped (``XiaomiLidar::diagnostics()``, ``WebServer::setDiagnostics()``).
 
 * ``lib/motors``: ``BdcMotor`` (MCPWM driver, PCNT quadrature decoder and incremental PID per wheel) and ``DiffBase`` (velocity commands to wheel speeds, odometry integrated from the encoders).

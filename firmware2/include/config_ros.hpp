@@ -50,6 +50,10 @@ inline constexpr char TF_TOPIC[] = "/tf";
 /// Topic where the velocity commands are received.
 inline constexpr char CMD_VEL_TOPIC[] = "/cmd_vel";
 
+/// Time without a `/cmd_vel` command after which the robot stops, in milliseconds. A controller
+/// that dies or a WiFi that drops must not leave the robot with the last velocity.
+inline constexpr int64_t CMD_VEL_TIMEOUT_MS = 500;
+
 /// Bytes reserved for the frame_id of the geometry_msgs/TwistStamped received on `/cmd_vel`.
 /// A command with a longer frame_id cannot be deserialized and is dropped.
 inline constexpr size_t CMD_VEL_FRAME_CAPACITY = 64;

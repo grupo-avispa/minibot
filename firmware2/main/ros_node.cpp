@@ -355,6 +355,7 @@ bool RosNode::spinConnected()
   const int64_t spin_start_us = esp_timer_get_time();
   ignoreResult(rclc_executor_spin_some(&executor_, 1));
   logIfSlow("spin_some", spin_start_us);
+  stopIfCommandIsStale();
 
   const int64_t now_us = esp_timer_get_time();
   if (now_us - last_sync_us_ > TIME_SYNC_PERIOD_MS * 1000)
@@ -399,6 +400,17 @@ void RosNode::publishScan()
   // A confirmation that does not arrive in time is reported as an error, but the scan was sent.
   ignoreResult(rcl_publish(&scan_publisher_, &scan_msg_, nullptr));
   logIfSlow("scan publication", publish_start_us);
+}
+
+void RosNode::stopIfCommandIsStale()
+{
+  if (command_active_ && esp_timer_get_time() - last_cmd_vel_us_ > CMD_VEL_TIMEOUT_MS * 1000)
+  {
+    base_.setVelocity(0.0f, 0.0f);
+    command_active_ = false;
+    ESP_LOGW(TAG, "No /cmd_vel for %lld ms: the robot stops",
+             static_cast<long long>(CMD_VEL_TIMEOUT_MS));
+  }
 }
 
 void RosNode::logIfSlow(const char * what, int64_t start_us)
@@ -486,6 +498,9 @@ void RosNode::imuTimerCallback(rcl_timer_t * timer, int64_t last_call_time, uint
 void RosNode::cmdVelCallback(const void * message)
 {
   const auto * command = static_cast<const geometry_msgs__msg__TwistStamped *>(message);
-  instance_->base_.setVelocity(static_cast<float>(command->twist.linear.x),
-                               static_cast<float>(command->twist.angular.z));
+  const float linear = static_cast<float>(command->twist.linear.x);
+  const float angular = static_cast<float>(command->twist.angular.z);
+  instance_->base_.setVelocity(linear, angular);
+  instance_->last_cmd_vel_us_ = esp_timer_get_time();
+  instance_->command_active_ = (linear != 0.0f || angular != 0.0f);
 }

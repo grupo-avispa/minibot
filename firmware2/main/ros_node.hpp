@@ -119,6 +119,11 @@ private:
   void syncTime();
 
   /**
+   * @brief Stops the robot if the last velocity command is older than `CMD_VEL_TIMEOUT_MS`.
+   */
+  void stopIfCommandIsStale();
+
+  /**
    * @brief Logs a warning if a call to micro-ROS took too long, as it blocks the whole loop.
    *
    * @param what Name of the call.
@@ -198,6 +203,10 @@ private:
   Bmi160 * imu_;
   /** @brief Number of consecutive failed IMU reads. */
   int imu_failed_reads_ = 0;
+  /** @brief Time of the last non-zero velocity command, in the esp_timer clock (microseconds). */
+  int64_t last_cmd_vel_us_ = 0;
+  /** @brief True while the robot runs a non-zero velocity command. */
+  bool command_active_ = false;
   /** @brief Last revolution received from the LIDAR, until it is published. */
   XiaomiLidar::CompletedScan completed_scan_;
 
