@@ -1,0 +1,12 @@
+# Partition table of the Minibot (ESP32-S3 with 16 MB of flash).
+#
+# Two application slots allow the over-the-air update (see docs/ota.md): the firmware is written
+# in the slot that is not running and the bootloader switches to it. If the new firmware does
+# not mark itself as valid, the bootloader goes back to the previous one.
+#
+# Name,     Type, SubType, Offset,   Size
+nvs,        data, nvs,     0x9000,   0x6000
+otadata,    data, ota,     0xf000,   0x2000
+phy_init,   data, phy,     0x11000,  0x1000
+ota_0,      app,  ota_0,   0x20000,  0x300000
+ota_1,      app,  ota_1,   0x320000, 0x300000

@@ -17,8 +17,18 @@ Added
 * ``Bmi160``: start of the sensors before their configuration (as the datasheet requires), read back of the configuration registers, check of ``PMU_STATUS`` and ``ERR_REG``, and gyroscope bias estimated at start (``IMU_CALIBRATION_SAMPLES``).
 * ``/imu/data_raw``: ``angular_velocity_covariance`` and ``linear_acceleration_covariance`` (``IMU_GYRO_VARIANCE`` and ``IMU_ACCEL_VARIANCE``).
 
+* ``lib/wifi``: ``WifiManager`` replaces ``wifi_connect()``. It brings up a temporary access point (``Minibot-XXXX``, ``PORTAL_DURATION_S`` seconds, extended while a phone is connected and kept while there is no network) next to the station, stores the credentials in the NVS once they work, restores the previous ones if the new ones fail, and registers the ``minibot.local`` mDNS name.
+* ``lib/web``: ``WebServer`` (portal page, ``/scan``, ``/save``, ``/status``, ``/info`` and ``POST /update``) and ``DnsServer``, which answers every name with the address of the robot so phones open the portal. The DHCP server advertises the portal (option 114).
+* Over-the-air update: ``POST /update`` with HTTP basic authentication (``UPDATE_USER`` and ``UPDATE_PASSWORD``), ``esp_ota_*`` into the inactive slot and rollback (``esp_ota_mark_app_valid_cancel_rollback()`` once the WiFi is up). ``scripts/ota_upload.py`` and the ``esp32-s3-ota`` environment of ``platformio.ini`` upload through WiFi. See ``docs/ota.md``.
+* ``partitions.csv``: two 3 MB application slots; flash size set to 16 MB in ``platformio.ini`` and ``sdkconfig.esp32-s3-devkitc-1``, with ``CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE``.
+* ``espressif/mdns`` managed component.
+
 Changed
 ^^^^^^^
+
+* ``WIFI_SSID`` and ``WIFI_PASSWORD`` in ``include/config_transport.hpp`` are empty by default and only used if no network was stored; ``HOSTNAME``, ``PORTAL_*`` and ``UPDATE_*`` were added.
+* ``app_main()`` starts the IMU first (the gyroscope bias needs the robot still) and no longer blocks on the WiFi before starting the devices.
+* ``CONFIG_LWIP_MAX_SOCKETS`` is 16 to leave room for the HTTP and DNS servers.
 
 * The EKF configuration moved to ``ros/minibot_nav/params/ekf.yaml`` and publishes ``/odom/corrected``.
 

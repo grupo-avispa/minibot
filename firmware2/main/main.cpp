@@ -29,9 +29,11 @@
 #include "config_transport.hpp"
 #include "diff_base.hpp"
 #include "esp_log.h"
+#include "esp_ota_ops.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "ros_node.hpp"
+#include "web_server.hpp"
 #include "wifi.hpp"
 #include "xiaomi_lidar.hpp"
 
@@ -139,24 +141,53 @@ Bmi160::Config makeImuConfig()
   return config;
 }
 
+/**
+ * @brief Builds the configuration of the WiFi manager from include/config_transport.hpp.
+ *
+ * @return The configuration.
+ */
+WifiManager::Config makeWifiConfig()
+{
+  WifiManager::Config config = {};
+  config.default_ssid = WIFI_SSID;
+  config.default_password = WIFI_PASSWORD;
+  config.max_retry = WIFI_MAXIMUM_RETRY;
+  config.portal_seconds = PORTAL_DURATION_S;
+  config.ap_ssid_prefix = PORTAL_SSID_PREFIX;
+  config.ap_password = PORTAL_PASSWORD;
+  config.hostname = HOSTNAME;
+  return config;
+}
+
 }  // namespace
 
 extern "C" void app_main(void)
 {
-  wifi_connect(WIFI_SSID, WIFI_PASSWORD, WIFI_MAXIMUM_RETRY);
-
   // The devices live as long as the firmware.
   static DiffBase base(makeBaseConfig());
   static XiaomiLidar lidar(makeLidarConfig());
   static Bmi160 imu(makeImuConfig());
+  static WifiManager wifi(makeWifiConfig());
+  static WebServer web(wifi, {UPDATE_USER, UPDATE_PASSWORD, PORTAL_ADDRESS});
 
-  base.start();
-  lidar.begin();
+  // The IMU measures its bias at start: it goes first, while the robot is still.
   Bmi160 * imu_in_use = imu.begin() ? &imu : nullptr;
   if (imu_in_use == nullptr)
   {
     ESP_LOGW(TAG, "The IMU is not available: /imu/data_raw will not be published");
   }
+  base.start();
+  lidar.begin();
+
+  // The portal is open for a minute while the robot connects to the stored network.
+  wifi.setPortalListener([](bool active) { web.setPortalActive(active); });
+  web.setBeforeUpdate([]() { base.stop(); });
+  web.start();
+  wifi.begin();
+  wifi.waitConnected(portMAX_DELAY);
+
+  // The new firmware is kept only if it connected to the network and can be updated again.
+  esp_ota_mark_app_valid_cancel_rollback();
 
   static RosNode node(base, lidar, imu_in_use);
   xTaskCreatePinnedToCore(&RosNode::taskEntry, "micro_ros", MICRO_ROS_TASK_STACK, &node,

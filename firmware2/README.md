@@ -9,6 +9,8 @@ Firmware of the Minibot on an ESP32-S3 with [micro-ROS](https://micro.ros.org/),
 - **LIDAR**: 3irobotix Delta-2A, published on `/scan` as one `sensor_msgs/LaserScan` of 360 degrees per revolution
 - **IMU**: BMI160 over I2C, published on `/imu/data_raw`
 - **Reconnection**: if the Agent is lost, the robot stops and the ROS entities are created again when it comes back
+- **WiFi portal**: at start the robot opens its own WiFi network for one minute, where you choose the network it has to join (see [WiFi portal](#wifi-portal))
+- **Over-the-air update**: new firmware can be flashed through WiFi (see [docs/ota.md](docs/ota.md))
 - **In-code configuration**: pins, mechanics and ROS names live in version-controlled headers under `include/`
 
 | Direction | Topic           | Type                     |
@@ -72,17 +74,31 @@ sudo usermod -aG dialout $USER   # log out and back in afterwards
 
 ## Configuration
 
-### WiFi and Agent (in code)
+### WiFi portal
 
-WiFi credentials are defined in [`include/config_transport.hpp`](include/config_transport.hpp). The firmware brings up the WiFi station itself (`wifi_connect()` in `main.cpp`), so there is no need to use `menuconfig` for these. The micro-ROS Agent is found automatically by multicast discovery (`rmw_uros_discover_agent()`), so you do not need to know its IP; `AGENT_IP` and `AGENT_PORT` are only a fallback, used when no Agent answers the discovery request or when you disable it with `AGENT_DISCOVERY = false`:
+The WiFi network is chosen from the robot, not from the code:
+
+1. At power on the robot opens an open WiFi network called `Minibot-XXXX` (the last bytes of its MAC) for **one minute**.
+2. Join it with a phone or a laptop. The system opens the portal by itself; if it does not, browse to `http://192.168.4.1`.
+3. Pick the network from the list (or type a hidden one), write the password and press **Connect**.
+4. The robot tries the network. If it works, the credentials are stored in the flash, the page shows the new address and the robot network switches off. The robot joins the same network at every start.
+
+Details that are worth knowing:
+
+- The minute is extended while a phone is connected, so you do not lose the page.
+- If the robot cannot connect to the stored network (for example the router is off or the password changed), the portal stays open, or opens again, until it connects. It keeps trying the stored network meanwhile.
+- A wrong password never replaces a working one: the new credentials are stored only after they connect.
+- While the robot looks for a network that is not there, the radio changes channel and the portal can be slow. This only happens when it has no network.
+- The robot answers to `minibot.local` (mDNS) and to its IP address, which is also in the log.
+- To forget the stored network, erase only the NVS: `esptool.py erase_region 0x9000 0x6000` (the firmware stays).
+
+The behaviour is set in [`include/config_transport.hpp`](include/config_transport.hpp): duration (`PORTAL_DURATION_S`), name prefix and password of the robot network, and an optional default network (`WIFI_SSID` and `WIFI_PASSWORD`, empty by default) used only if nothing was stored. The robot network is open so the phone does not ask for a password. Set `PORTAL_PASSWORD` if you do not want that: anybody near the robot could change its network during the minute.
+
+### micro-ROS Agent (in code)
+
+The micro-ROS Agent is found automatically by multicast discovery (`rmw_uros_discover_agent()`), so you do not need to know its IP; `AGENT_IP` and `AGENT_PORT` are only a fallback, used when no Agent answers the discovery request or when you disable it with `AGENT_DISCOVERY = false`:
 
 ```cpp
-/// WiFi network SSID (network name).
-static constexpr char WIFI_SSID[] = "YOUR_SSID";
-
-/// WiFi network password (WPA/WPA2).
-static constexpr char WIFI_PASSWORD[] = "YOUR_PASSWORD";
-
 /// Fallback IP address of the micro-ROS Agent (dotted-decimal string), used only if discovery fails.
 static constexpr char AGENT_IP[] = "192.168.0.150";
 
@@ -91,8 +107,6 @@ static constexpr char AGENT_PORT[] = "9999";
 ```
 
 The transport itself is selected in `platformio.ini` (`board_microros_transport = wifi`).
-
-> **Security:** `config_transport.hpp` holds your WiFi credentials. Avoid committing real credentials to a public repository.
 
 ### Robot settings
 
@@ -105,6 +119,8 @@ Everything that depends on the hardware or on the ROS names is a `constexpr` in 
 | [`config_lidar.hpp`](include/config_lidar.hpp) | UART and PWM pins, desired speed of the LIDAR |
 | [`config_imu.hpp`](include/config_imu.hpp) | I2C pins and address, measurement ranges |
 
+At start the IMU log shows `IMU ready` and `Gyroscope bias: ...` (keep the robot still for that second). If it shows `IMU not detected`, `Unexpected chip identifier` or `IMU not running`, check the wiring and the address (`0x69` with SDO to VDDIO, `0x68` with SDO to GND). The log warns `Cannot read the IMU` if it stops answering later.
+
 > **Check the IMU pins** in `config_imu.hpp` against the wiring of your board: the defaults (GPIO 8 and 9) are not the ones used by the Arduino firmware, because GPIO 13 and 14 are the right wheel encoder here.
 
 The `tf2_msgs` package is not part of micro-ROS: it lives in [`extra_packages/`](extra_packages) and `scripts/install_extra_packages.py` copies it into the component before building. After adding a package, rebuild micro-ROS from scratch (see [Rebuilding micro-ROS from scratch](#rebuilding-micro-ros-from-scratch)).
@@ -114,6 +130,10 @@ The `tf2_msgs` package is not part of micro-ROS: it lives in [`extra_packages/`]
 Use the PlatformIO buttons in the VS Code status bar: **Build** (check icon), **Upload** (arrow icon) and **Serial Monitor** (plug icon).
 
 From a terminal, the same tasks are `pio run`, `pio run -t upload` and `pio run -t monitor`. If your shell sources ROS 2, use [`./build.sh`](build.sh) instead of `pio`.
+
+Once a firmware with the update server is on the robot, you can flash through WiFi with `./build.sh run -e esp32-s3-ota -t upload`. The first flash after getting this version must be by cable. See [docs/ota.md](docs/ota.md).
+
+The board has 16 MB of flash. [`partitions.csv`](partitions.csv) holds two 3 MB application slots (for the update) and the NVS where the WiFi credentials are stored.
 
 ## Usage
 
@@ -213,10 +233,13 @@ The LIDAR task sends chunks of about 22 degrees through a queue. The micro-ROS t
 │   ├── motors/                      # BdcMotor (MCPWM + PCNT + PID) and DiffBase (kinematics, odometry)
 │   ├── lidar/                       # XiaomiLidar driver, frame parser and ScanAssembler
 │   ├── imu/                         # Bmi160 driver
-│   └── wifi/                        # WiFi station bring-up
+│   ├── wifi/                        # WifiManager: station, temporary access point and stored credentials
+│   └── web/                         # WebServer (portal and update) and DnsServer
 ├── extra_packages/tf2_msgs/         # ROS package added to the micro-ROS build
+├── docs/                            # build environment and over-the-air update
 ├── components/micro_ros_espidf_component/  # micro-ROS component (git submodule)
-├── scripts/                         # PlatformIO pre-scripts
+├── partitions.csv                   # two application slots for the update
+├── scripts/                         # PlatformIO pre-scripts and ota_upload.py
 ├── app-colcon.meta                      # micro-ROS (rmw) build configuration
 └── platformio.ini
 ```
@@ -243,11 +266,11 @@ PlatformIO resolved `platform = espressif32` to a fork that is incompatible with
 ### Debug: `Failed to erase flash` / `Error erasing flash with vFlashErase packet`
 GDB must not flash. Keep `debug_load_mode = manual` and flash with `./build.sh run -t upload`.
 
-### `Flash memory size mismatch detected. Expected 8MB, found 2MB!`
-`sdkconfig.esp32-s3-devkitc-1` is set to 2 MB. Set the real size of your module with `./build.sh run -t menuconfig` (Serial flasher config) if it has more.
+### `Flash memory size mismatch detected`
+`sdkconfig.esp32-s3-devkitc-1` and `board_upload.flash_size` in `platformio.ini` are set to 16 MB, which is the flash of the board of the Minibot. If your module has another size, change both and the sizes in [`partitions.csv`](partitions.csv).
 
 ### Connection Issues
-- Verify WiFi credentials in `include/config_transport.hpp`.
+- Join the `Minibot-XXXX` network during the first minute and check the WiFi in the portal. If the robot cannot connect it opens the portal again.
 - Check the log for `micro-ROS Agent found by discovery`. If it shows `discovery failed`, the board and the Agent are not on the same multicast-enabled network: fix that or set the fallback `AGENT_IP`/`AGENT_PORT` in `config_transport.hpp`.
 - Ensure the micro-ROS Agent is running and reachable: `ping <agent_ip>`.
 - Confirm both device and Agent use the same `ROS_DOMAIN_ID`.

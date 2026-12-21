@@ -9,6 +9,16 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 0.2.1
+  espressif/mdns:
+    component_hash: 29c9a54a0ac5bc47ef6bc6fad0e25562e93e4daba858a9742b7a8e3c3077503f
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.16.1
   espressif/pid_ctrl:
     component_hash: 17bd99c0160f1c327803aceb088ef0e4ab3410ceb0708cb87fcc950bb62e5698
     dependencies:
@@ -25,8 +35,9 @@ dependencies:
     version: 5.5.3
 direct_dependencies:
 - espressif/bdc_motor
+- espressif/mdns
 - espressif/pid_ctrl
 - idf
-manifest_hash: 94accc1cbbf043714978ee9dd10cad37d816041f537f5a82b543f79c2aabc014
+manifest_hash: fe7ebdeddb0ce510ac8c0687766f14097e0785dd4783e2ccec481719c7272154
 target: esp32s3
 version: 2.0.0
