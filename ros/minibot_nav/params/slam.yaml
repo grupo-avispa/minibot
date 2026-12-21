@@ -17,9 +17,11 @@ slam_toolbox:
     mode: mapping
     use_map_saver: true
 
-    # Timing: the firmware stamps the odom -> base_link TF 140 ms ahead (TF_STAMP_OFFSET_MS), so
-    # the TF of the instant of each scan can be interpolated and a short margin is enough.
-    transform_timeout: 0.2
+    # Timing: the firmware stamps the TF with the instant of the measurement and the scan with
+    # the middle of its revolution. The TF takes up to ~100 ms to cross the WiFi and the odometry
+    # comes at ~13 Hz, so the TF newer than a scan can arrive up to ~0.2 s after the scan itself:
+    # the margin has to cover that, or the scan is dropped.
+    transform_timeout: 0.5
     tf_buffer_duration: 30.0
     transform_publish_period: 0.02
     map_update_interval: 2.0

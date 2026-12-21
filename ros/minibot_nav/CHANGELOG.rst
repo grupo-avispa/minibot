@@ -7,6 +7,7 @@ Forthcoming
 * Add ``launch/ekf.launch.py`` and ``params/ekf.yaml``: ``robot_localization`` EKF that fuses ``odom`` and ``imu/data_raw`` into ``odom/corrected``. ``bringup.launch.py`` starts it.
 * Use ``odom/corrected`` as ``odom_topic`` of ``bt_navigator`` and ``velocity_smoother``.
 * Add ``robot_localization`` as an execution dependency.
+* ``slam.yaml``: ``transform_timeout`` is 0.5 s now that the firmware stamps the TF with the instant of the measurement (the TF newer than a scan can arrive up to ~0.2 s after it).
 * Set ``enable_stamped_cmd_vel: true`` in ``nav2.yaml``: the firmware listens to ``geometry_msgs/TwistStamped`` on ``cmd_vel``, as the latest Nav2 requires.
 
 1.0.0 (15-12-2026)
