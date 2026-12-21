@@ -8,3 +8,5 @@ build/*
 !extra_packages/.gitkeep
 config/uros_wifi_config.h
 config/secrets.h
+__pycache__/
+*.pyc
