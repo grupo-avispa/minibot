@@ -208,7 +208,7 @@ Nodes: `minibot_lidar` and `minibot_jga`.
 | Subscribe | `/cmd_vel`       | `geometry_msgs/Twist`   |
 | Subscribe | `/robot_emotion` | `std_msgs/Int32`        |
 
-Frames: `odom` → `base_link`, plus `base_laser_link` for the scan.
+Frames: `odom` → `base_link`, plus `laser_link` for the scan.
 
 Drive the robot with, for example:
 
