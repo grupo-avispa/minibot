@@ -8,7 +8,7 @@ ARG OVERLAY_WS=/opt/minibot_ws
 ARG ROS_PKGS="nav2-amcl nav2-map-server nav2-controller nav2-planner nav2-behaviors \
     nav2-bt-navigator nav2-velocity-smoother nav2-collision-monitor nav2-lifecycle-manager \
     nav2-regulated-pure-pursuit-controller nav2-navfn-planner nav2-smoother nav2-common \
-    slam-toolbox robot-state-publisher xacro"
+    slam-toolbox robot-state-publisher xacro robot-localization"
 
 # Build stage: full install with the development tools, only to build the packages and to list
 # what is needed at runtime
