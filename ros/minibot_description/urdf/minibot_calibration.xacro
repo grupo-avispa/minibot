@@ -27,7 +27,7 @@
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
   <!-- Geometry -->
   <xacro:property name="wheel_radius" value="0.0431" /> <!-- [CAD] 43.1 mm -->
-  <xacro:property name="wheel_y" value="0.107" /> <!-- [CAD] track 214 mm -->
+  <xacro:property name="wheel_y" value="0.110" /> <!-- [MEASURED] track 220 mm, same as AXIS_LENGTH_M of the firmware -->
   <xacro:property name="wheel_width" value="0.01" /> <!-- [CAD] TPU band -->
   <xacro:property name="caster_x" value="0.0805" /> <!-- [CAD] -->
   <xacro:property name="caster_z" value="-0.03" /> <!-- [CAD] -->
