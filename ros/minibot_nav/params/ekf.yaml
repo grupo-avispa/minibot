@@ -1,0 +1,45 @@
+# robot_localization EKF for Minibot: corrects the wheel odometry with the gyroscope of the BMI160.
+#
+# Inputs (published by the micro-ROS firmware):
+#   odom          nav_msgs/Odometry  wheel odometry, from the encoders
+#   imu/data_raw  sensor_msgs/Imu    BMI160, with the gyroscope bias already removed
+# Output:
+#   odom/corrected  nav_msgs/Odometry  (remapped from odometry/filtered in ekf.launch.py)
+#
+# The firmware already publishes the odom -> base_link transform, so this node does not publish
+# one (publish_tf: false). The pose of odom/corrected starts at zero when the node starts.
+ekf_filter_node:
+  ros__parameters:
+    frequency: 30.0
+    two_d_mode: true
+    publish_tf: false
+
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: odom
+
+    # Wheel odometry: only the speeds. The pose of the odometry is the integral of the same wheel
+    # speeds, so fusing it too would count the wheel slip twice and would pin the yaw to it.
+    odom0: odom
+    odom0_queue_size: 10
+    odom0_differential: false
+    odom0_config: [false, false, false,   # x, y, z
+                   false, false, false,   # roll, pitch, yaw
+                   true,  false, false,   # vx, vy, vz
+                   false, false, true,    # vroll, vpitch, vyaw
+                   false, false, false]   # ax, ay, az
+
+    # IMU: only the yaw rate. The gyroscope does not slip, so it corrects the yaw of the wheels.
+    # The accelerations are not used: they are dominated by vibration and double integrated they
+    # drift. The sensor does not estimate the orientation, so the orientation is not used either.
+    imu0: imu/data_raw
+    imu0_queue_size: 20
+    imu0_differential: false
+    imu0_relative: false
+    imu0_remove_gravitational_acceleration: false
+    imu0_config: [false, false, false,    # x, y, z
+                  false, false, false,    # roll, pitch, yaw
+                  false, false, false,    # vx, vy, vz
+                  false, false, true,     # vroll, vpitch, vyaw
+                  false, false, false]    # ax, ay, az

@@ -68,6 +68,14 @@ def generate_launch_description():
         }.items()
     )
 
+    start_ekf_cmd = IncludeLaunchDescription(
+        PathJoinSubstitution([nav_dir, 'launch', 'ekf.launch.py']),
+        launch_arguments={
+            'namespace': namespace,
+            'use_sim_time': use_sim_time,
+        }.items()
+    )
+
     ld = LaunchDescription()
 
     # Declare the launch options
@@ -76,6 +84,9 @@ def generate_launch_description():
     ld.add_action(declare_use_sim_time_arg)
     ld.add_action(declare_params_file_arg)
     ld.add_action(declare_log_level_arg)
+
+    # Add the EKF that publishes odom/corrected, used by the navigation stack
+    ld.add_action(start_ekf_cmd)
 
     # Add the navigation stack
     ld.add_action(start_navigation_cmd)

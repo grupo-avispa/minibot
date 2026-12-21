@@ -16,6 +16,7 @@ This package holds the launch files and the configuration to run SLAM Toolbox (m
 | `slam.launch.py` | `use_sim_time` | SLAM Toolbox *online async*. It is a *lifecycle* node: the launch configures and activates it |
 | `bringup.launch.py` | `namespace`, `map` (path to the `.yaml`), `use_sim_time`, `params_file`, `log_level` | `navigation.launch.py` with the map: `map_server`, AMCL and navigation |
 | `navigation.launch.py` | `namespace`, `map` (empty = no AMCL), `use_sim_time`, `params_file`, `autostart`, `use_respawn`, `log_level` | Only the Nav2 servers that are needed and `lifecycle_manager_navigation` |
+| `ekf.launch.py` | `namespace`, `use_sim_time`, `params_file` | `robot_localization` EKF that fuses `odom` and `imu/data_raw` and publishes `odom/corrected`. `bringup.launch.py` starts it |
 | `rviz.launch.py` | `use_sim_time`, `rviz_config` | RViz with map, costmaps, plan, LiDAR and AMCL particles |
 
 ## Parameters
@@ -23,6 +24,7 @@ This package holds the launch files and the configuration to run SLAM Toolbox (m
 | File | Notes |
 |---|---|
 | [`params/slam.yaml`](params/slam.yaml) | Tuned for the Delta-2A (5 Hz) and wheel-only odometry |
+| [`params/ekf.yaml`](params/ekf.yaml) | Fuses the speeds of the wheel odometry with the yaw rate of the gyroscope. It does not publish the `odom` to `base_link` transform, the firmware does |
 | [`params/nav2.yaml`](params/nav2.yaml) | Differential robot of Ø 22 cm. `enable_stamped_cmd_vel: false` (the ESP32 uses `Twist`). The `collision_monitor` publishes on `cmd_vel` |
 
 ## Navigation plugins

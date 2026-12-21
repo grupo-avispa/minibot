@@ -19,6 +19,10 @@ Firmware of the Minibot on an ESP32-S3 with [micro-ROS](https://micro.ros.org/),
 | Publish   | `/tf`           | `tf2_msgs/TFMessage`     |
 | Publish   | `/imu/data_raw` | `sensor_msgs/Imu`        |
 
+### Corrected odometry
+
+The wheel odometry drifts in yaw whenever a wheel slips. The EKF of [`minibot_nav`](../ros/minibot_nav) (`ros2 launch minibot_nav ekf.launch.py`, also started by `bringup.launch.py`) fuses `/odom` with the yaw rate of `/imu/data_raw` and publishes the result on `/odom/corrected`. It runs on the host, not on the ESP32, and it does not publish the `odom` to `base_link` transform: the firmware keeps publishing it. At start the firmware measures the bias of the gyroscope for one second, so keep the robot still while it boots.
+
 ## Dependencies
 - [PlatformIO](https://docs.platformio.org/) (Cross-platform build system). The official `espressif32@6.13.0` platform is pinned in `platformio.ini`
 - `git`, `python3` and `curl` (needed to fetch the submodule, the toolchain and the udev rules)
@@ -211,7 +215,6 @@ The LIDAR task sends chunks of about 22 degrees through a queue. The micro-ROS t
 │   ├── imu/                         # Bmi160 driver
 │   └── wifi/                        # WiFi station bring-up
 ├── extra_packages/tf2_msgs/         # ROS package added to the micro-ROS build
-├── config/ekf.yaml                  # robot_localization configuration
 ├── components/micro_ros_espidf_component/  # micro-ROS component (git submodule)
 ├── scripts/                         # PlatformIO pre-scripts
 ├── app-colcon.meta                      # micro-ROS (rmw) build configuration

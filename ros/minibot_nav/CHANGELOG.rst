@@ -2,6 +2,12 @@
 Changelog for package minibot_nav
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Add ``launch/ekf.launch.py`` and ``params/ekf.yaml``: ``robot_localization`` EKF that fuses ``odom`` and ``imu/data_raw`` into ``odom/corrected``. ``bringup.launch.py`` starts it.
+* Use ``odom/corrected`` as ``odom_topic`` of ``bt_navigator`` and ``velocity_smoother``.
+* Add ``robot_localization`` as an execution dependency.
+
 1.0.0 (15-12-2026)
 ------------------
 * Replace `error_code_names` by `error_code_name_prefixes` in `bt_navigator` (Nav2 Lyrical).

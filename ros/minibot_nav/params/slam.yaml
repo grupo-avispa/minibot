@@ -17,8 +17,8 @@ slam_toolbox:
     mode: mapping
     use_map_saver: true
 
-    # Timing: the ESP32 stamps are the measurement ones (no lookahead), so a short margin is
-    # enough to wait for the TF of the instant of each scan.
+    # Timing: the firmware stamps the odom -> base_link TF 140 ms ahead (TF_STAMP_OFFSET_MS), so
+    # the TF of the instant of each scan can be interpolated and a short margin is enough.
     transform_timeout: 0.2
     tf_buffer_duration: 30.0
     transform_publish_period: 0.02
