@@ -2,7 +2,7 @@
 
 ## Overview
 
-This package contains the description (mechanical, kinematic, visual, etc.) in URDF/xacro format of the Minibot robot: geometry from the CAD, sensor frames and real meshes. Together with `robot_state_publisher`, it publishes the fixed TF `base_link → lidar_link → laser_link`.
+This package contains the description (mechanical, kinematic, visual, etc.) in URDF/xacro format of the Minibot robot: geometry from the CAD, sensor frames and real meshes. Together with `robot_state_publisher`, it publishes the fixed TF `base_link → laser_link`.
 
 ## Usage
 
@@ -22,5 +22,5 @@ To see the model in RViz with sliders for the wheels, without the robot:
 
 The model is split in `urdf/minibot.xacro` (links, joints and materials) and `urdf/minibot_calibration.xacro` (measurements, frames, masses and inertias taken from the CAD, with the source of each datum).
 
-`lidar_zero_yaw` (in the calibration xacro) is the rotation of the 0° of the LiDAR with respect to the x axis of the robot.
+The LiDAR is a single link, `laser_link`, which is the frame of `/scan` and carries the meshes. Its joint with `base_link` holds the position of the sensor (`lidar_xyz`) and `lidar_zero_yaw` (in the calibration xacro), the rotation of the 0° of the LiDAR with respect to the x axis of the robot. The meshes and the inertia are turned back by the same angle, so the model keeps its CAD orientation.
 

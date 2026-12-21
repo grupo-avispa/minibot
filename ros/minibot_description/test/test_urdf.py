@@ -37,6 +37,7 @@ def test_tree(urdf):
     for name in ('base_footprint', 'laser_link', 'imu_link', 'battery_link', 'pcb_link',
                  'caster_front_link', 'caster_rear_link'):
         assert name in links
+    assert 'lidar_link' not in links, 'the LiDAR is a single link: laser_link'
 
 
 def test_wheel_joints_match_firmware(urdf):
@@ -77,3 +78,15 @@ def test_lidar_zero_is_calibrated_value(urdf):
     j = next(j for j in urdf.iter('joint') if j.find('child').get('link') == 'laser_link')
     yaw = float(j.find('origin').get('rpy').split()[2])
     assert yaw == pytest.approx(float(calibration('lidar_zero_yaw')))
+
+
+def test_lidar_meshes_keep_the_cad_orientation(urdf):
+    laser = next(link for link in urdf.iter('link') if link.get('name') == 'laser_link')
+    joint = next(j for j in urdf.iter('joint') if j.find('child').get('link') == 'laser_link')
+    assert joint.find('parent').get('link') == 'base_link'
+    xyz = [float(v) for v in joint.find('origin').get('xyz').split()]
+    assert xyz == pytest.approx([float(v) for v in calibration('lidar_xyz').split()])
+    joint_yaw = float(joint.find('origin').get('rpy').split()[2])
+    for visual in laser.iter('visual'):
+        mesh_yaw = float(visual.find('origin').get('rpy').split()[2])
+        assert joint_yaw + mesh_yaw == pytest.approx(0.0), 'the mesh turns with the frame'

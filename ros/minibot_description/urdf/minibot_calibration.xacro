@@ -44,9 +44,8 @@
   <xacro:property name="lidar_zero_yaw" value="-1.85" />
 
   <!-- Frames -->
-  <!-- lidar: [CAD] axis of the head, plane of the beam -->
+  <!-- laser: [CAD] axis of the head, plane of the beam (its yaw is lidar_zero_yaw) -->
   <xacro:property name="lidar_xyz" value="-0.00921 -0.00085 0.11000" />
-  <xacro:property name="lidar_rpy" value="0 0 0" />
   <!-- pcb: [PCB+CAD] center of the top face of the PCB, over the bosses -->
   <xacro:property name="pcb_xyz" value="0.00000 0.00000 0.04350" />
   <xacro:property name="pcb_rpy" value="0 0 0" />
