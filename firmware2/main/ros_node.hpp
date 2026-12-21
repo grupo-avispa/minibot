@@ -22,7 +22,7 @@
 #define ROS_NODE_HPP
 
 #include <geometry_msgs/msg/transform_stamped.h>
-#include <geometry_msgs/msg/twist.h>
+#include <geometry_msgs/msg/twist_stamped.h>
 #include <nav_msgs/msg/odometry.h>
 #include <rcl/rcl.h>
 #include <rclc/executor.h>
@@ -32,6 +32,7 @@
 #include <tf2_msgs/msg/tf_message.h>
 
 #include "bmi160.hpp"
+#include "config_ros.hpp"
 #include "diff_base.hpp"
 #include "scan_assembler.hpp"
 #include "xiaomi_lidar.hpp"
@@ -166,7 +167,7 @@ private:
   /**
    * @brief Callback of the /cmd_vel subscription.
    *
-   * @param message Received geometry_msgs/Twist.
+   * @param message Received geometry_msgs/TwistStamped.
    */
   static void cmdVelCallback(const void * message);
 
@@ -246,7 +247,9 @@ private:
   /** @brief IMU message, reused on every publication. */
   sensor_msgs__msg__Imu imu_msg_;
   /** @brief Received velocity command. */
-  geometry_msgs__msg__Twist cmd_vel_msg_;
+  geometry_msgs__msg__TwistStamped cmd_vel_msg_;
+  /** @brief Storage of the frame_id of the received command, which the message only points to. */
+  char cmd_vel_frame_[CMD_VEL_FRAME_CAPACITY];
 };
 
 #endif  // ROS_NODE_HPP

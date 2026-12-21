@@ -28,6 +28,8 @@ Added
 Changed
 ^^^^^^^
 
+* ``/cmd_vel`` is now ``geometry_msgs/TwistStamped`` (``RosNode::cmdVelCallback``, ``CMD_VEL_FRAME_CAPACITY`` in ``config_ros.hpp``): the latest Nav2 only publishes stamped velocities. A ``frame_id`` longer than the capacity is dropped.
+
 * ``WIFI_SSID`` and ``WIFI_PASSWORD`` in ``include/config_transport.hpp`` are empty by default and only used if no network was stored; ``PORTAL_*`` and ``UPDATE_*`` were added. The host name is derived from the access point name, so there is no ``HOSTNAME`` setting.
 * ``app_main()`` starts the IMU first (the gyroscope bias needs the robot still) and no longer blocks on the WiFi before starting the devices.
 * ``CONFIG_LWIP_MAX_SOCKETS`` is 16 to leave room for the HTTP and DNS servers.

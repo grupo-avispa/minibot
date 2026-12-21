@@ -13,13 +13,13 @@ Firmware of the Minibot on an ESP32-S3 with [micro-ROS](https://micro.ros.org/),
 - **Over-the-air update**: new firmware can be flashed through WiFi (see [docs/ota.md](docs/ota.md))
 - **In-code configuration**: pins, mechanics and ROS names live in version-controlled headers under `include/`
 
-| Direction | Topic           | Type                     |
-| --------- | --------------- | ------------------------ |
-| Subscribe | `/cmd_vel`      | `geometry_msgs/Twist`    |
-| Publish   | `/scan`         | `sensor_msgs/LaserScan`  |
-| Publish   | `/odom`         | `nav_msgs/Odometry`      |
-| Publish   | `/tf`           | `tf2_msgs/TFMessage`     |
-| Publish   | `/imu/data_raw` | `sensor_msgs/Imu`        |
+| Direction | Topic           | Type                         |
+| --------- | --------------- | ---------------------------- |
+| Subscribe | `/cmd_vel`      | `geometry_msgs/TwistStamped` |
+| Publish   | `/scan`         | `sensor_msgs/LaserScan`      |
+| Publish   | `/odom`         | `nav_msgs/Odometry`          |
+| Publish   | `/tf`           | `tf2_msgs/TFMessage`         |
+| Publish   | `/imu/data_raw` | `sensor_msgs/Imu`            |
 
 ### Corrected odometry
 
@@ -188,7 +188,7 @@ And on the ROS 2 side (use the `ROS_DOMAIN_ID` of `config_ros.hpp`):
 ```bash
 ros2 topic hz /scan
 ros2 topic echo /odom
-ros2 topic pub --rate 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.1}}"
+ros2 topic pub --rate 10 /cmd_vel geometry_msgs/msg/TwistStamped "{twist: {linear: {x: 0.1}}}"
 ```
 
 ## Debugging (ESP32-S3 built-in JTAG)

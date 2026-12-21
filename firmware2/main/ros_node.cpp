@@ -171,7 +171,11 @@ void RosNode::initMessages()
     imu_msg_.linear_acceleration_covariance[i * 4] = IMU_ACCEL_VARIANCE;
   }
 
+  // The micro-ROS deserializer writes the frame_id into this buffer: a longer one is rejected.
   std::memset(&cmd_vel_msg_, 0, sizeof(cmd_vel_msg_));
+  std::memset(cmd_vel_frame_, 0, sizeof(cmd_vel_frame_));
+  cmd_vel_msg_.header.frame_id.data = cmd_vel_frame_;
+  cmd_vel_msg_.header.frame_id.capacity = sizeof(cmd_vel_frame_);
 }
 
 int64_t RosNode::nowNs()
@@ -283,7 +287,7 @@ bool RosNode::createEntities()
                 "imu publisher") &&
       succeeded(rclc_subscription_init_default(
                     &cmd_vel_subscription_, &node_,
-                    ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Twist), CMD_VEL_TOPIC),
+                    ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, TwistStamped), CMD_VEL_TOPIC),
                 "cmd_vel subscription") &&
       succeeded(rclc_timer_init_default2(&odom_timer_, &support_, RCL_MS_TO_NS(ODOM_PERIOD_MS),
                                          &RosNode::odometryTimerCallback, true),
@@ -469,7 +473,7 @@ void RosNode::imuTimerCallback(rcl_timer_t * timer, int64_t last_call_time, uint
 
 void RosNode::cmdVelCallback(const void * message)
 {
-  const auto * twist = static_cast<const geometry_msgs__msg__Twist *>(message);
-  instance_->base_.setVelocity(static_cast<float>(twist->linear.x),
-                               static_cast<float>(twist->angular.z));
+  const auto * command = static_cast<const geometry_msgs__msg__TwistStamped *>(message);
+  instance_->base_.setVelocity(static_cast<float>(command->twist.linear.x),
+                               static_cast<float>(command->twist.angular.z));
 }

@@ -21,6 +21,7 @@
 #ifndef CONFIG_ROS_HPP
 #define CONFIG_ROS_HPP
 
+#include <cstddef>
 #include <cstdint>
 
 /**
@@ -48,6 +49,10 @@ inline constexpr char TF_TOPIC[] = "/tf";
 
 /// Topic where the velocity commands are received.
 inline constexpr char CMD_VEL_TOPIC[] = "/cmd_vel";
+
+/// Bytes reserved for the frame_id of the geometry_msgs/TwistStamped received on `/cmd_vel`.
+/// A command with a longer frame_id cannot be deserialized and is dropped.
+inline constexpr size_t CMD_VEL_FRAME_CAPACITY = 64;
 
 /// Odometry frame, parent of the base frame.
 inline constexpr char ODOM_FRAME[] = "odom";
