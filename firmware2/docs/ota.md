@@ -22,18 +22,36 @@ The table of partitions and the bootloader (which has the rollback option) chang
 
 Then join the `Minibot-XXXX` network during the first minute and choose the WiFi network (see the [README](../README.md#wifi-portal)). The choice is stored, so the next updates do not need it.
 
+## Name of the robot (`.local`)
+
+Each robot announces itself in the network through mDNS with the name of its access point in lower case, followed by `.local`:
+
+| Access point | Host name in the network |
+| --- | --- |
+| `Minibot-1219` | `minibot-1219.local` |
+| `Minibot-A3F0` | `minibot-a3f0.local` |
+
+- The four characters come from the last two bytes of the MAC address of the robot, so every robot has its own name and several robots can share one network.
+- The log prints it at start: `Host name: minibot-1219.local`. The access point name of the portal is the same name with the first letter in upper case.
+- Host names are case-insensitive, so `Minibot-1219.local` also works.
+- The same name serves for the update (`http://minibot-1219.local/update`) and for any other HTTP request to the robot (`/info`).
+- mDNS needs a computer that resolves `.local` names (Linux with `avahi` or `systemd-resolved`, macOS, and Windows 10 or later). If it does not resolve in your network, use the IP address of the robot, which is in the log (`Connected to '...' with the address 192.168.0.42`) and in the list of devices of your router.
+
 ## Update through WiFi
 
-1. Power the robot and wait for it to join the network (the log shows `Connected to '...' with the address ...`). Its name is the one of its access point in lower case, for example `minibot-1219.local`, and its address is in the log.
-2. Build and flash with the OTA environment:
+1. Power the robot and wait for it to join the network (the log shows `Connected to '...' with the address ...`).
+2. Build and flash with the OTA environment, giving the name of the robot:
 
    ```bash
-   ./build.sh run -e esp32-s3-ota -t upload
+   ./build.sh run -e esp32-s3-ota -t upload --upload-port minibot-1219.local
    ```
 
-   If `minibot-1219.local` does not resolve in your network, use the address: `./build.sh run -e esp32-s3-ota -t upload --upload-port 192.168.0.42`.
+   With the IP address instead of the name: `./build.sh run -e esp32-s3-ota -t upload --upload-port 192.168.0.42`.
 
-3. The script [`scripts/ota_upload.py`](../scripts/ota_upload.py) sends the image and prints the progress. The robot restarts by itself.
+   Without `--upload-port`, the environment uses the `upload_port` of [`platformio.ini`](../platformio.ini), `minibot-1219.local`. Change it there if you update the same robot most of the time.
+
+3. The script [`scripts/ota_upload.py`](../scripts/ota_upload.py) sends the image and prints the progress. The robot restarts by itself and joins the network again with the same name and address.
+4. Check the result with `curl http://minibot-1219.local/info`: the version and the slot (`ota_0` or `ota_1`) change after every update.
 
 Without PlatformIO, any HTTP client works:
 
@@ -42,6 +60,20 @@ curl --fail --user minibot:minibot --data-binary @.pio/build/esp32-s3-devkitc-1/
   -H "Content-Type: application/octet-stream" http://minibot-1219.local/update
 curl http://minibot-1219.local/info
 ```
+
+## Several robots in the same network
+
+Each robot is updated on its own: give the name of the one you want in `--upload-port`.
+
+```bash
+for robot in minibot-1219 minibot-a3f0; do
+  ./build.sh run -e esp32-s3-ota -t upload --upload-port "${robot}.local"
+done
+```
+
+- All the robots use the same `UPDATE_USER` and `UPDATE_PASSWORD`, so the same command works for all of them.
+- If you forget `--upload-port`, the image goes to the robot in `platformio.ini`, not to the one you may have in mind. Check the name in the output of the upload.
+- If you change the password, flash the new firmware to each robot with the old password first.
 
 ## User and password
 
