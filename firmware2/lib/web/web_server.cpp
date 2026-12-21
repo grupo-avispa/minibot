@@ -248,6 +248,8 @@ bool WebServer::start()
   server_config.max_uri_handlers = SERVER_MAX_ROUTES;
   server_config.lru_purge_enable = true;
   server_config.uri_match_fn = httpd_uri_match_wildcard;
+  // Error handlers have no route, so their request carries no user context of its own.
+  server_config.global_user_ctx = this;
   if (httpd_start(&server_, &server_config) != ESP_OK)
   {
     ESP_LOGE(TAG, "Cannot start the HTTP server");
@@ -315,7 +317,7 @@ esp_err_t WebServer::sendJson(httpd_req_t * request, const std::string & json)
 
 esp_err_t WebServer::handleIndex(httpd_req_t * request)
 {
-  const auto * self = static_cast<const WebServer *>(request->user_ctx);
+  const auto * self = static_cast<const WebServer *>(httpd_get_global_user_ctx(request->handle));
   if (!self->wifi_.portalActive())
   {
     return sendText(request, "200 OK", "Minibot\n");
