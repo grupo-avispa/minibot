@@ -103,12 +103,14 @@ public:
     int max_retry;
     /** @brief Time the portal stays open after the start in seconds. */
     uint32_t portal_seconds;
-    /** @brief Prefix of the name of the access point. The last bytes of the MAC are appended. */
+    /**
+     * @brief Prefix of the name of the access point. The last bytes of the MAC are appended.
+     *
+     * The host name of the robot is the same name in lower case (for example ``minibot-1219``).
+     */
     const char * ap_ssid_prefix;
     /** @brief Password of the access point (empty for an open network). */
     const char * ap_password;
-    /** @brief Host name of the robot in the network. */
-    const char * hostname;
   };
 
   /**

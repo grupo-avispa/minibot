@@ -46,10 +46,9 @@ static constexpr char WIFI_PASSWORD[] = "";
 /// Failed connection attempts before the portal is opened again.
 static constexpr int WIFI_MAXIMUM_RETRY = 10;
 
-/// Host name of the robot. The firmware answers to \c minibot.local through mDNS.
-static constexpr char HOSTNAME[] = "minibot";
-
 /// Prefix of the name of the access point of the portal. The last bytes of the MAC are appended.
+/// The host name of the robot is the same name in lower case, so the robot answers to
+/// \c minibot-xxxx.local through mDNS.
 static constexpr char PORTAL_SSID_PREFIX[] = "Minibot";
 
 /// Password of the access point of the portal. Empty means an open network, as portals usually are.

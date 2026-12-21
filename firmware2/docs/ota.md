@@ -24,14 +24,14 @@ Then join the `Minibot-XXXX` network during the first minute and choose the WiFi
 
 ## Update through WiFi
 
-1. Power the robot and wait for it to join the network (the log shows `Connected to '...' with the address ...`). Its name is `minibot.local` and its address is in the log.
+1. Power the robot and wait for it to join the network (the log shows `Connected to '...' with the address ...`). Its name is the one of its access point in lower case, for example `minibot-1219.local`, and its address is in the log.
 2. Build and flash with the OTA environment:
 
    ```bash
    ./build.sh run -e esp32-s3-ota -t upload
    ```
 
-   If `minibot.local` does not resolve in your network, use the address: `./build.sh run -e esp32-s3-ota -t upload --upload-port 192.168.0.42`.
+   If `minibot-1219.local` does not resolve in your network, use the address: `./build.sh run -e esp32-s3-ota -t upload --upload-port 192.168.0.42`.
 
 3. The script [`scripts/ota_upload.py`](../scripts/ota_upload.py) sends the image and prints the progress. The robot restarts by itself.
 
@@ -39,8 +39,8 @@ Without PlatformIO, any HTTP client works:
 
 ```bash
 curl --fail --user minibot:minibot --data-binary @.pio/build/esp32-s3-devkitc-1/firmware.bin \
-  -H "Content-Type: application/octet-stream" http://minibot.local/update
-curl http://minibot.local/info
+  -H "Content-Type: application/octet-stream" http://minibot-1219.local/update
+curl http://minibot-1219.local/info
 ```
 
 ## User and password

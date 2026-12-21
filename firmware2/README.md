@@ -89,7 +89,7 @@ Details that are worth knowing:
 - If the robot cannot connect to the stored network (for example the router is off or the password changed), the portal stays open, or opens again, until it connects. It keeps trying the stored network meanwhile.
 - A wrong password never replaces a working one: the new credentials are stored only after they connect.
 - While the robot looks for a network that is not there, the radio changes channel and the portal can be slow. This only happens when it has no network.
-- The robot answers to `minibot.local` (mDNS) and to its IP address, which is also in the log.
+- The robot answers to its host name, the name of its access point in lower case (for example `minibot-1219.local` for `Minibot-1219`, through mDNS) and to its IP address, which is also in the log.
 - To forget the stored network, erase only the NVS: `esptool.py erase_region 0x9000 0x6000` (the firmware stays).
 
 The behaviour is set in [`include/config_transport.hpp`](include/config_transport.hpp): duration (`PORTAL_DURATION_S`), name prefix and password of the robot network, and an optional default network (`WIFI_SSID` and `WIFI_PASSWORD`, empty by default) used only if nothing was stored. The robot network is open so the phone does not ask for a password. Set `PORTAL_PASSWORD` if you do not want that: anybody near the robot could change its network during the minute.
@@ -120,8 +120,6 @@ Everything that depends on the hardware or on the ROS names is a `constexpr` in 
 | [`config_imu.hpp`](include/config_imu.hpp) | I2C pins and address, measurement ranges |
 
 At start the IMU log shows `IMU ready` and `Gyroscope bias: ...` (keep the robot still for that second). If it shows `IMU not detected`, `Unexpected chip identifier` or `IMU not running`, check the wiring and the address (`0x69` with SDO to VDDIO, `0x68` with SDO to GND). The log warns `Cannot read the IMU` if it stops answering later.
-
-> **Check the IMU pins** in `config_imu.hpp` against the wiring of your board: the defaults (SDA on GPIO 9, SCL on GPIO 10) are not the ones used by the Arduino firmware, because GPIO 13 and 14 are the right wheel encoder here.
 
 The `tf2_msgs` package is not part of micro-ROS: it lives in [`extra_packages/`](extra_packages) and `scripts/install_extra_packages.py` copies it into the component before building. After adding a package, rebuild micro-ROS from scratch (see [Rebuilding micro-ROS from scratch](#rebuilding-micro-ros-from-scratch)).
 

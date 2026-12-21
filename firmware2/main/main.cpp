@@ -155,7 +155,6 @@ WifiManager::Config makeWifiConfig()
   config.portal_seconds = PORTAL_DURATION_S;
   config.ap_ssid_prefix = PORTAL_SSID_PREFIX;
   config.ap_password = PORTAL_PASSWORD;
-  config.hostname = HOSTNAME;
   return config;
 }
 

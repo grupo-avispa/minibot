@@ -21,6 +21,7 @@
 #include "wifi.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <climits>
 #include <cstdio>
 #include <cstring>
@@ -116,7 +117,20 @@ void WifiManager::begin()
   ESP_ERROR_CHECK(esp_event_loop_create_default());
   sta_netif_ = esp_netif_create_default_wifi_sta();
   ap_netif_ = esp_netif_create_default_wifi_ap();
-  ESP_ERROR_CHECK(esp_netif_set_hostname(sta_netif_, config_.hostname));
+
+  uint8_t mac[6] = {};
+  ESP_ERROR_CHECK(esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP));
+  char name[40];
+  std::snprintf(name, sizeof(name), "%s-%02X%02X", config_.ap_ssid_prefix, mac[4], mac[5]);
+  ap_ssid_ = name;
+  // Host names are case-insensitive: the lower case one is the usual form.
+  std::string hostname = ap_ssid_;
+  std::transform(hostname.begin(), hostname.end(), hostname.begin(),
+                 [](unsigned char character)
+                 {
+                   return std::tolower(character);
+                 });
+  ESP_ERROR_CHECK(esp_netif_set_hostname(sta_netif_, hostname.c_str()));
 
   const wifi_init_config_t init_config = WIFI_INIT_CONFIG_DEFAULT();
   ESP_ERROR_CHECK(esp_wifi_init(&init_config));
@@ -126,12 +140,6 @@ void WifiManager::begin()
                                              &WifiManager::eventTrampoline, this));
   ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP,
                                              &WifiManager::eventTrampoline, this));
-
-  uint8_t mac[6] = {};
-  ESP_ERROR_CHECK(esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP));
-  char name[40];
-  std::snprintf(name, sizeof(name), "%s-%02X%02X", config_.ap_ssid_prefix, mac[4], mac[5]);
-  ap_ssid_ = name;
 
   {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -163,7 +171,8 @@ void WifiManager::begin()
               &task_);
 
   mdns_init();
-  mdns_hostname_set(config_.hostname);
+  mdns_hostname_set(hostname.c_str());
+  ESP_LOGI(TAG, "Host name: %s.local", hostname.c_str());
 
   configureAccessPointNetwork();
   openPortal();
