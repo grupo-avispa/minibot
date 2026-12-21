@@ -38,7 +38,10 @@
   <xacro:property name="lidar_plate_top" value="0.085" /> <!-- [CAD] -->
 
   <!-- LiDAR -->
-  <xacro:property name="lidar_zero_yaw" value="1.16" /> <!-- [CAL] 0 deg of the sensor with respect to x -->
+  <!-- [MEASURED] 0 deg of the sensor with respect to x: the robot was moved forward and backward and
+       the displacement was computed from the scans; the forward direction is at +106 deg (104..107) in
+       the frame of /scan, so the laser frame is rotated -106 deg (-1.85 rad) from base_link -->
+  <xacro:property name="lidar_zero_yaw" value="-1.85" />
 
   <!-- Frames -->
   <!-- lidar: [CAD] axis of the head, plane of the beam -->
