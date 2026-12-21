@@ -33,8 +33,10 @@ slam_toolbox:
 
     # Sensor and map
     resolution: 0.05
-    min_laser_range: 0.05
-    max_laser_range: 6.0
+    min_laser_range: 0.1
+    # The Delta-2A measures up to 8 m. With 6 m, the walls between 6 and 8 m (15% of the rays in a
+    # large room) were cut into free rays without an obstacle, which erased the map behind them.
+    max_laser_range: 8.0
 
     # Odometry -> graph nodes
     use_scan_matching: true

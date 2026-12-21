@@ -37,7 +37,7 @@ amcl:
     alpha5: 0.2
     laser_model_type: likelihood_field
     laser_min_range: 0.05
-    laser_max_range: 6.0
+    laser_max_range: 8.0
     laser_likelihood_max_dist: 2.0
     max_beams: 60
     z_hit: 0.5
