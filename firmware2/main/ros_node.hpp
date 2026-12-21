@@ -119,6 +119,14 @@ private:
   void syncTime();
 
   /**
+   * @brief Logs a warning if a call to micro-ROS took too long, as it blocks the whole loop.
+   *
+   * @param what Name of the call.
+   * @param start_us Time the call started, in the esp_timer clock.
+   */
+  void logIfSlow(const char * what, int64_t start_us);
+
+  /**
    * @brief Fills and publishes the LaserScan from a complete revolution.
    */
   void publishScan();

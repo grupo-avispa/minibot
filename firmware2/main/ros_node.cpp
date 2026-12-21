@@ -45,6 +45,9 @@ constexpr int PING_TIMEOUT_MS = 100;
 /// Timeout of the time synchronization in milliseconds.
 constexpr int SYNC_TIMEOUT_MS = 1000;
 
+/// A call to micro-ROS that takes longer than this is logged (microseconds).
+constexpr int64_t SLOW_CALL_US = 50000;
+
 /// Time to wait for a LIDAR chunk before spinning the executor.
 constexpr TickType_t LIDAR_WAIT_TICKS = pdMS_TO_TICKS(10);
 
@@ -348,7 +351,9 @@ bool RosNode::spinConnected()
   {
     publishScan();
   }
+  const int64_t spin_start_us = esp_timer_get_time();
   ignoreResult(rclc_executor_spin_some(&executor_, 1));
+  logIfSlow("spin_some", spin_start_us);
 
   const int64_t now_us = esp_timer_get_time();
   if (now_us - last_sync_us_ > TIME_SYNC_PERIOD_MS * 1000)
@@ -383,9 +388,18 @@ void RosNode::publishScan()
         (ScanAssembler::SAMPLES_PER_REVOLUTION - i) % ScanAssembler::SAMPLES_PER_REVOLUTION;
     scan_ranges_[i] = static_cast<float>(scan[source]) * xiaomi::METERS_PER_DISTANCE_UNIT;
   }
-  if (rcl_publish(&scan_publisher_, &scan_msg_, nullptr) != RCL_RET_OK)
+  const int64_t publish_start_us = esp_timer_get_time();
+  // A confirmation that does not arrive in time is reported as an error, but the scan was sent.
+  ignoreResult(rcl_publish(&scan_publisher_, &scan_msg_, nullptr));
+  logIfSlow("scan publication", publish_start_us);
+}
+
+void RosNode::logIfSlow(const char * what, int64_t start_us)
+{
+  const int64_t elapsed_us = esp_timer_get_time() - start_us;
+  if (elapsed_us > SLOW_CALL_US)
   {
-    ESP_LOGW(TAG, "Cannot publish the scan");
+    ESP_LOGW(TAG, "Slow %s: %lld ms", what, static_cast<long long>(elapsed_us / 1000));
   }
 }
 
