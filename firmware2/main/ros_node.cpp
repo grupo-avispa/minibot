@@ -235,6 +235,11 @@ void RosNode::run()
         }
         else
         {
+          // The Agent may start later or change its address: look for it again.
+          if (AGENT_DISCOVERY && rmw_uros_discover_agent(rmw_options) == RMW_RET_OK)
+          {
+            ESP_LOGI(TAG, "micro-ROS Agent found by discovery");
+          }
           vTaskDelay(RECONNECT_DELAY_TICKS);
         }
         break;
