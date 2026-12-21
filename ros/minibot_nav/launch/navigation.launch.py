@@ -84,7 +84,9 @@ def launch_setup(context):
                 output='screen',
                 respawn=use_respawn,
                 respawn_delay=2.0,
-                parameters=[configured_params, {'use_sim_time': use_sim_time}],
+                # The map is given here too: the rewritten yaml does not add it in this Nav2
+                parameters=[configured_params,
+                            {'use_sim_time': use_sim_time, 'yaml_filename': map_file}],
                 arguments=['--ros-args', '--log-level', log_level],
                 remappings=remappings
             ),
