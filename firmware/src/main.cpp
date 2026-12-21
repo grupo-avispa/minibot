@@ -132,7 +132,7 @@ void setup()
     allocator = rcl_get_default_allocator();
     init_options = rcl_get_zero_initialized_init_options();
     rcl_init_options_init(&init_options, allocator);
-    rcl_init_options_set_domain_id(&init_options, 0);
+    rcl_init_options_set_domain_id(&init_options, 42);
 
     create_entities();
     Serial.println("[SETUP] Entities OK");
