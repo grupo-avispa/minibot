@@ -30,7 +30,7 @@
  */
 
 /// ROS 2 Domain ID for network isolation (0-232).
-inline constexpr uint32_t ROS_DOMAIN_ID = 11;
+inline constexpr uint32_t ROS_DOMAIN_ID = 42;
 
 /// ROS 2 node name.
 inline constexpr char ROS_NODE_NAME[] = "minibot";

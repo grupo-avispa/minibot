@@ -32,6 +32,8 @@ Added
 Changed
 ^^^^^^^
 
+* ``ROS_DOMAIN_ID`` is 42 (it was 11), the same as ``firmware2/docker-compose.yml`` and the default of ``ros/docker-compose.yml`` and ``ros/.env.example``.
+
 * ``XiaomiLidar`` joins the chunks of each revolution in its own task (``ScanAssembler``) and leaves the last complete one in a queue of one element (``receiveScan()``, ``CompletedScan``, ``droppedScans()``). ``LIDAR_QUEUE_LENGTH`` and ``Config::queue_length`` were removed. The ``/scan`` stamp is the time the revolution was completed.
 
 * ``/cmd_vel`` is now ``geometry_msgs/TwistStamped`` (``RosNode::cmdVelCallback``, ``CMD_VEL_FRAME_CAPACITY`` in ``config_ros.hpp``): the latest Nav2 only publishes stamped velocities. A ``frame_id`` longer than the capacity is dropped.
