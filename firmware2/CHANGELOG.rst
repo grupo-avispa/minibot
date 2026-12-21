@@ -17,6 +17,8 @@ Added
 * ``Bmi160``: start of the sensors before their configuration (as the datasheet requires), read back of the configuration registers, check of ``PMU_STATUS`` and ``ERR_REG``, and gyroscope bias estimated at start (``IMU_CALIBRATION_SAMPLES``).
 * ``/imu/data_raw``: ``angular_velocity_covariance`` and ``linear_acceleration_covariance`` (``IMU_GYRO_VARIANCE`` and ``IMU_ACCEL_VARIANCE``).
 
+* ``include/config_imu.hpp``: the IMU I2C lines are now ``IMU_I2C_SDA_GPIO = 9`` and ``IMU_I2C_SCL_GPIO = 10``, and ``IMU_I2C_ADDRESS`` is ``0x68`` (verified on the board).
+
 * ``lib/wifi``: ``WifiManager`` replaces ``wifi_connect()``. It brings up a temporary access point (``Minibot-XXXX``, ``PORTAL_DURATION_S`` seconds, extended while a phone is connected and kept while there is no network) next to the station, stores the credentials in the NVS once they work, restores the previous ones if the new ones fail, and registers the ``minibot.local`` mDNS name.
 * ``lib/web``: ``WebServer`` (portal page, ``/scan``, ``/save``, ``/status``, ``/info`` and ``POST /update``) and ``DnsServer``, which answers every name with the address of the robot so phones open the portal. The DHCP server advertises the portal (option 114).
 * Over-the-air update: ``POST /update`` with HTTP basic authentication (``UPDATE_USER`` and ``UPDATE_PASSWORD``), ``esp_ota_*`` into the inactive slot and rollback (``esp_ota_mark_app_valid_cancel_rollback()`` once the WiFi is up). ``scripts/ota_upload.py`` and the ``esp32-s3-ota`` environment of ``platformio.ini`` upload through WiFi. See ``docs/ota.md``.

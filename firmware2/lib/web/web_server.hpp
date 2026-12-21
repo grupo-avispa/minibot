@@ -171,8 +171,7 @@ private:
    * @param method HTTP method.
    * @param handler Function that answers.
    */
-  void addRoute(const char * uri, httpd_method_t method,
-                esp_err_t (*handler)(httpd_req_t *));
+  void addRoute(const char * uri, httpd_method_t method, esp_err_t (*handler)(httpd_req_t *));
 
   /** @brief WiFi manager. */
   WifiManager & wifi_;

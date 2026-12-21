@@ -121,7 +121,7 @@ Everything that depends on the hardware or on the ROS names is a `constexpr` in 
 
 At start the IMU log shows `IMU ready` and `Gyroscope bias: ...` (keep the robot still for that second). If it shows `IMU not detected`, `Unexpected chip identifier` or `IMU not running`, check the wiring and the address (`0x69` with SDO to VDDIO, `0x68` with SDO to GND). The log warns `Cannot read the IMU` if it stops answering later.
 
-> **Check the IMU pins** in `config_imu.hpp` against the wiring of your board: the defaults (GPIO 8 and 9) are not the ones used by the Arduino firmware, because GPIO 13 and 14 are the right wheel encoder here.
+> **Check the IMU pins** in `config_imu.hpp` against the wiring of your board: the defaults (SDA on GPIO 9, SCL on GPIO 10) are not the ones used by the Arduino firmware, because GPIO 13 and 14 are the right wheel encoder here.
 
 The `tf2_msgs` package is not part of micro-ROS: it lives in [`extra_packages/`](extra_packages) and `scripts/install_extra_packages.py` copies it into the component before building. After adding a package, rebuild micro-ROS from scratch (see [Rebuilding micro-ROS from scratch](#rebuilding-micro-ros-from-scratch)).
 

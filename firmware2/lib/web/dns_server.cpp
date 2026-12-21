@@ -142,7 +142,8 @@ size_t DnsServer::buildReply(const uint8_t * query, size_t query_length, uint32_
   {
     return 0;
   }
-  const uint16_t type = static_cast<uint16_t>((query[question_end - 4] << 8) | query[question_end - 3]);
+  const uint16_t type =
+      static_cast<uint16_t>((query[question_end - 4] << 8) | query[question_end - 3]);
 
   std::memcpy(reply, query, question_end);
   // Response, recursion desired as in the query and recursion available.
@@ -156,8 +157,8 @@ size_t DnsServer::buildReply(const uint8_t * query, size_t query_length, uint32_
   {
     return question_end;
   }
-  const uint8_t record[ANSWER_BYTES - 4] = {0xC0, 0x0C, 0x00, TYPE_A, 0x00, 0x01,
-                                            0x00, 0x00, 0x00, ANSWER_TTL_SECONDS, 0x00, 0x04};
+  const uint8_t record[ANSWER_BYTES - 4] = {
+      0xC0, 0x0C, 0x00, TYPE_A, 0x00, 0x01, 0x00, 0x00, 0x00, ANSWER_TTL_SECONDS, 0x00, 0x04};
   std::memcpy(&reply[question_end], record, sizeof(record));
   std::memcpy(&reply[question_end + sizeof(record)], &address, 4);
   return question_end + ANSWER_BYTES;

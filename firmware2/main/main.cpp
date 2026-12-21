@@ -180,10 +180,19 @@ extern "C" void app_main(void)
   lidar.begin();
 
   // The portal is open for a minute while the robot connects to the stored network.
-  wifi.setPortalListener([](bool active) { web.setPortalActive(active); });
-  web.setBeforeUpdate([]() { base.stop(); });
-  web.start();
+  wifi.setPortalListener(
+      [](bool active)
+      {
+        web.setPortalActive(active);
+      });
+  web.setBeforeUpdate(
+      []()
+      {
+        base.stop();
+      });
+  // The network stack is initialised by the WiFi manager: the HTTP server needs it.
   wifi.begin();
+  web.start();
   wifi.waitConnected(portMAX_DELAY);
 
   // The new firmware is kept only if it connected to the network and can be updated again.

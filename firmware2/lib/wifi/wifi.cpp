@@ -153,12 +153,11 @@ void WifiManager::begin()
     }
   }
 
-  const esp_timer_create_args_t timer_args = {
-      .callback = &WifiManager::timerTrampoline,
-      .arg = this,
-      .dispatch_method = ESP_TIMER_TASK,
-      .name = "portal",
-      .skip_unhandled_events = true};
+  const esp_timer_create_args_t timer_args = {.callback = &WifiManager::timerTrampoline,
+                                              .arg = this,
+                                              .dispatch_method = ESP_TIMER_TASK,
+                                              .name = "portal",
+                                              .skip_unhandled_events = true};
   ESP_ERROR_CHECK(esp_timer_create(&timer_args, &portal_timer_));
   xTaskCreate(&WifiManager::taskEntry, "wifi_manager", TASK_STACK_SIZE, this, TASK_PRIORITY,
               &task_);
@@ -224,7 +223,9 @@ std::vector<WifiManager::Network> WifiManager::scan()
       const std::string ssid = reinterpret_cast<const char *>(records[i].ssid);
       const bool known = std::any_of(networks.begin(), networks.end(),
                                      [&ssid](const Network & network)
-                                     { return network.ssid == ssid; });
+                                     {
+                                       return network.ssid == ssid;
+                                     });
       if (!ssid.empty() && !known)
       {
         networks.push_back({ssid, records[i].rssi, records[i].authmode != WIFI_AUTH_OPEN});
@@ -533,10 +534,10 @@ void WifiManager::saveCredentials(const Credentials & credentials) const
     ESP_LOGE(TAG, "Cannot store the credentials");
     return;
   }
-  const bool stored = nvs_set_str(handle, NVS_KEY_SSID, credentials.ssid.c_str()) == ESP_OK &&
-                      nvs_set_str(handle, NVS_KEY_PASSWORD, credentials.password.c_str()) ==
-                          ESP_OK &&
-                      nvs_commit(handle) == ESP_OK;
+  const bool stored =
+      nvs_set_str(handle, NVS_KEY_SSID, credentials.ssid.c_str()) == ESP_OK &&
+      nvs_set_str(handle, NVS_KEY_PASSWORD, credentials.password.c_str()) == ESP_OK &&
+      nvs_commit(handle) == ESP_OK;
   nvs_close(handle);
   if (!stored)
   {

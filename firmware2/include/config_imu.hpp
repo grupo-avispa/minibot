@@ -32,19 +32,16 @@
 inline constexpr int IMU_I2C_PORT = 0;
 
 /// GPIO of the I2C SDA line.
-///
-/// @warning The Arduino firmware used GPIO 13 and 14, which here are the right wheel encoder.
-///          Check these pins against the wiring of the board.
-inline constexpr int IMU_I2C_SDA_GPIO = 8;
+inline constexpr int IMU_I2C_SDA_GPIO = 9;
 
 /// GPIO of the I2C SCL line.
-inline constexpr int IMU_I2C_SCL_GPIO = 9;
+inline constexpr int IMU_I2C_SCL_GPIO = 10;
 
 /// I2C clock frequency in Hz.
 inline constexpr uint32_t IMU_I2C_FREQUENCY_HZ = 400000;
 
-/// I2C address of the BMI160 (0x69 with SDO connected to VDDIO).
-inline constexpr uint8_t IMU_I2C_ADDRESS = 0x69;
+/// I2C address of the BMI160 (0x68 with SDO connected to GND, 0x69 with SDO to VDDIO).
+inline constexpr uint8_t IMU_I2C_ADDRESS = 0x68;
 
 /// Full scale range of the accelerometer in g (2, 4, 8 or 16).
 inline constexpr int IMU_ACCEL_RANGE_G = 16;
