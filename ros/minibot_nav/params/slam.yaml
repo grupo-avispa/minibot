@@ -18,7 +18,7 @@ slam_toolbox:
     use_map_saver: true
 
     # Timing: the firmware stamps the TF with the instant of the measurement and the scan with
-    # the middle of its revolution. The TF takes up to ~100 ms to cross the WiFi and the odometry
+    # its first measurement. The TF takes up to ~100 ms to cross the WiFi and the odometry
     # comes at ~13 Hz, so the TF newer than a scan can arrive up to ~0.2 s after the scan itself:
     # the margin has to cover that, or the scan is dropped.
     transform_timeout: 0.5

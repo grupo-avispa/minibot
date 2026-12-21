@@ -35,6 +35,10 @@ namespace
 /// Log tag of the driver.
 constexpr char TAG[] = "xiaomi_lidar";
 
+/// A revolution that takes longer than this (below 150 RPM) is discarded: it happens while the
+/// motor speeds up and publishing it with a duration of seconds breaks the consumers.
+constexpr float MAX_REVOLUTION_SECONDS = 0.4f;
+
 /// Size of the UART receive buffer in bytes.
 constexpr int UART_BUFFER_SIZE = 4096;
 
@@ -200,7 +204,7 @@ void XiaomiLidar::assembleChunk(const xiaomi::Frame & frame)
   }
   ++frames_;
   const int64_t now_us = esp_timer_get_time();
-  if (!assembler_.addChunk(chunk, now_us))
+  if (!assembler_.addChunk(chunk, now_us) || assembler_.scanSeconds() > MAX_REVOLUTION_SECONDS)
   {
     return;
   }

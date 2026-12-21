@@ -376,12 +376,13 @@ bool RosNode::spinConnected()
 void RosNode::publishScan()
 {
   // The revolution may have waited for the network, so the stamp comes from the time it was
-  // completed. It is the middle of the revolution: the mapping does not correct the movement of
-  // the robot during the 0.2 s that a revolution lasts, and the middle is the pose that leaves
-  // the smallest error.
+  // completed. By convention the stamp of a scan is the instant of its first measurement. It is
+  // also the safest one: the TF of that instant has already arrived (the TF crosses the WiFi
+  // with up to 100 ms of jitter), while the one of the middle of the revolution was missing for
+  // 4% of the scans.
   const int64_t age_us = esp_timer_get_time() - completed_scan_.completed_us;
-  const int64_t half_revolution_us = static_cast<int64_t>(completed_scan_.seconds * 0.5e6f);
-  setStamp(nowNs() - (age_us + half_revolution_us) * 1000, scan_msg_.header.stamp);
+  const int64_t revolution_us = static_cast<int64_t>(completed_scan_.seconds * 1e6f);
+  setStamp(nowNs() - (age_us + revolution_us) * 1000, scan_msg_.header.stamp);
   scan_msg_.scan_time = completed_scan_.seconds;
   scan_msg_.time_increment = scan_msg_.scan_time / ScanAssembler::SAMPLES_PER_REVOLUTION;
 
