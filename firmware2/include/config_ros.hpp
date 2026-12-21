@@ -72,12 +72,6 @@ inline constexpr uint32_t ODOM_PERIOD_MS = 50;
 /// Period of the IMU publication in milliseconds.
 inline constexpr uint32_t IMU_PERIOD_MS = 20;
 
-/// Time added to the stamp of the TF in milliseconds.
-///
-/// The transform is stamped slightly in the future so consumers can interpolate it despite the
-/// latency of the WiFi link.
-inline constexpr int64_t TF_STAMP_OFFSET_MS = 140;
-
 /// Period between two time synchronizations with the Agent in milliseconds.
 inline constexpr int64_t TIME_SYNC_PERIOD_MS = 60000;
 

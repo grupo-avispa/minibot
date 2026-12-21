@@ -374,9 +374,13 @@ bool RosNode::spinConnected()
 
 void RosNode::publishScan()
 {
-  // The revolution may have waited for the network: the stamp is the time it was completed.
-  const int64_t age_ns = (esp_timer_get_time() - completed_scan_.completed_us) * 1000;
-  setStamp(nowNs() - age_ns, scan_msg_.header.stamp);
+  // The revolution may have waited for the network, so the stamp comes from the time it was
+  // completed. It is the middle of the revolution: the mapping does not correct the movement of
+  // the robot during the 0.2 s that a revolution lasts, and the middle is the pose that leaves
+  // the smallest error.
+  const int64_t age_us = esp_timer_get_time() - completed_scan_.completed_us;
+  const int64_t half_revolution_us = static_cast<int64_t>(completed_scan_.seconds * 0.5e6f);
+  setStamp(nowNs() - (age_us + half_revolution_us) * 1000, scan_msg_.header.stamp);
   scan_msg_.scan_time = completed_scan_.seconds;
   scan_msg_.time_increment = scan_msg_.scan_time / ScanAssembler::SAMPLES_PER_REVOLUTION;
 
@@ -421,7 +425,7 @@ void RosNode::publishOdometry()
   odom_msg_.twist.twist.angular.z = velocity.angular;
   ignoreResult(rcl_publish(&odom_publisher_, &odom_msg_, nullptr));
 
-  setStamp(now_ns + TF_STAMP_OFFSET_MS * 1000000LL, tf_transform_.header.stamp);
+  setStamp(now_ns, tf_transform_.header.stamp);
   tf_transform_.transform.translation.x = pose.x;
   tf_transform_.transform.translation.y = pose.y;
   tf_transform_.transform.rotation.z = sin_half_yaw;

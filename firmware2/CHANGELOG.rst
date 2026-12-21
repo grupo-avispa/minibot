@@ -44,5 +44,7 @@ Changed
 Fixed
 ^^^^^
 
+* The ``odom`` -> ``base_link`` TF is stamped with the instant of the measurement. ``TF_STAMP_OFFSET_MS`` (140 ms ahead) was removed: the real latency of the TF is 25 ms (100 ms at most), so every pose arrived 140 ms late for the mapping, which smears the map when the robot turns. The ``/scan`` is stamped with the middle of its revolution.
+
 * ``/scan`` lost chunks of the revolution (down to 30 valid points instead of about 220, and several revolutions joined in one). The micro-ROS task took one chunk per loop (a chunk arrives every 12 ms) and its loop is slower while it publishes, so the queue of chunks was always full. The revolution is now assembled in the LIDAR task.
 * The WiFi power save is off (``esp_wifi_set_ps(WIFI_PS_NONE)``): the default modem sleep delays every exchange of the reliable micro-ROS streams up to a beacon interval.
