@@ -309,22 +309,3 @@ collision_monitor:
       min_points: 6
       visualize: false
       enabled: false           # enable it to brake before crashing (more conservative)
-
-# docking_server, smoother_server and waypoint_follower are NOT started in navigation.launch.py:
-# their configuration is kept in case they are launched by hand with nav2_bringup.
-docking_server:
-  ros__parameters:
-    controller_frequency: 50.0
-    base_frame: base_link
-    fixed_frame: odom
-    dock_plugins: [simple_charging_dock]
-    simple_charging_dock:
-      plugin: opennav_docking::SimpleChargingDock
-      use_battery_status: false
-      use_stall_detection: false
-      use_external_detection_pose: false
-    controller:
-      k_phi: 3.0
-      k_delta: 2.0
-      v_linear_min: 0.1
-      v_linear_max: 0.15
