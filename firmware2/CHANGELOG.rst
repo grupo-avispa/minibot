@@ -28,6 +28,8 @@ Added
 Changed
 ^^^^^^^
 
+* ``XiaomiLidar`` joins the chunks of each revolution in its own task (``ScanAssembler``) and leaves the last complete one in a queue of one element (``receiveScan()``, ``CompletedScan``, ``droppedScans()``). ``LIDAR_QUEUE_LENGTH`` and ``Config::queue_length`` were removed. The ``/scan`` stamp is the time the revolution was completed.
+
 * ``/cmd_vel`` is now ``geometry_msgs/TwistStamped`` (``RosNode::cmdVelCallback``, ``CMD_VEL_FRAME_CAPACITY`` in ``config_ros.hpp``): the latest Nav2 only publishes stamped velocities. A ``frame_id`` longer than the capacity is dropped.
 
 * ``WIFI_SSID`` and ``WIFI_PASSWORD`` in ``include/config_transport.hpp`` are empty by default and only used if no network was stored; ``PORTAL_*`` and ``UPDATE_*`` were added. The host name is derived from the access point name, so there is no ``HOSTNAME`` setting.
@@ -38,3 +40,9 @@ Changed
 
 * ``include/config_ros.hpp`` defines the node name, topics, frames, periods and odometry covariances of the Minibot.
 * ``app-colcon.meta`` (the file the ESP-IDF component reads, not ``custom.meta``) limits the entities to the ones the firmware uses and sets the stream history.
+
+Fixed
+^^^^^
+
+* ``/scan`` lost chunks of the revolution (down to 30 valid points instead of about 220, and several revolutions joined in one). The micro-ROS task took one chunk per loop (a chunk arrives every 12 ms) and its loop is slower while it publishes, so the queue of chunks was always full. The revolution is now assembled in the LIDAR task.
+* The WiFi power save is off (``esp_wifi_set_ps(WIFI_PS_NONE)``): the default modem sleep delays every exchange of the reliable micro-ROS streams up to a beacon interval.

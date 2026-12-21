@@ -76,7 +76,7 @@ XiaomiLidar::XiaomiLidar(const Config & config) : config_(config)
 
 void XiaomiLidar::begin()
 {
-  queue_ = xQueueCreate(config_.queue_length, sizeof(xiaomi::LidarChunk));
+  queue_ = xQueueCreate(1, sizeof(CompletedScan));
   configASSERT(queue_ != nullptr);
 
   const uart_config_t uart_config = {
@@ -118,9 +118,9 @@ void XiaomiLidar::begin()
   configASSERT(created == pdPASS);
 }
 
-bool XiaomiLidar::receive(xiaomi::LidarChunk & chunk, TickType_t timeout_ticks)
+bool XiaomiLidar::receiveScan(CompletedScan & scan, TickType_t timeout_ticks)
 {
-  return xQueueReceive(queue_, &chunk, timeout_ticks) == pdTRUE;
+  return xQueueReceive(queue_, &scan, timeout_ticks) == pdTRUE;
 }
 
 void XiaomiLidar::taskEntry(void * arg)
@@ -161,7 +161,7 @@ void XiaomiLidar::handleFrame(const xiaomi::Frame & frame)
   else if (frame.command == xiaomi::COMMAND_SCAN)
   {
     updateSpeedControl(frame.parameters[0] * xiaomi::RPM_PER_SPEED_UNIT);
-    queueChunk(frame);
+    assembleChunk(frame);
   }
   else
   {
@@ -169,7 +169,7 @@ void XiaomiLidar::handleFrame(const xiaomi::Frame & frame)
   }
 }
 
-void XiaomiLidar::queueChunk(const xiaomi::Frame & frame)
+void XiaomiLidar::assembleChunk(const xiaomi::Frame & frame)
 {
   if (frame.parameter_length < xiaomi::SCAN_HEADER_BYTES)
   {
@@ -187,19 +187,21 @@ void XiaomiLidar::queueChunk(const xiaomi::Frame & frame)
     chunk.distances[i] =
         static_cast<uint16_t>((frame.parameters[offset + 1] << 8) | frame.parameters[offset + 2]);
   }
-  // Never block the reading: if the consumer is behind, the chunk is dropped.
-  if (xQueueSend(queue_, &chunk, 0) != pdTRUE)
+  const int64_t now_us = esp_timer_get_time();
+  if (!assembler_.addChunk(chunk, now_us))
   {
-    if (!dropping_)
-    {
-      ESP_LOGW(TAG, "Queue full: dropping chunks until the consumer catches up");
-      dropping_ = true;
-    }
+    return;
   }
-  else
+  CompletedScan scan;
+  scan.distances = assembler_.scan();
+  scan.seconds = assembler_.scanSeconds();
+  scan.completed_us = now_us;
+  // Never block the reading: a revolution the consumer did not take yet is replaced by this one.
+  if (uxQueueMessagesWaiting(queue_) > 0)
   {
-    dropping_ = false;
+    dropped_scans_.fetch_add(1, std::memory_order_relaxed);
   }
+  xQueueOverwrite(queue_, &scan);
 }
 
 void XiaomiLidar::updateSpeedControl(float rpm)
@@ -227,8 +229,9 @@ void XiaomiLidar::updateSpeedControl(float rpm)
 
   if (++control_count_ % CONTROL_LOG_EVERY == 0)
   {
-    ESP_LOGI(TAG, "Speed %.0f RPM (desired %.0f), duty %u", rpm, config_.desired_rpm,
-             static_cast<unsigned>(current_duty_));
+    ESP_LOGI(TAG, "Speed %.0f RPM (desired %.0f), duty %u, scans dropped %u", rpm,
+             config_.desired_rpm, static_cast<unsigned>(current_duty_),
+             static_cast<unsigned>(dropped_scans_.load()));
   }
 }
 

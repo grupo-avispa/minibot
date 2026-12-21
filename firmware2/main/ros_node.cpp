@@ -329,10 +329,8 @@ void RosNode::destroyEntities()
 
 void RosNode::discardLidarData()
 {
-  xiaomi::LidarChunk chunk;
-  while (lidar_.receive(chunk, 0))
-  {
-  }
+  XiaomiLidar::CompletedScan stale;
+  lidar_.receiveScan(stale, 0);
 }
 
 void RosNode::syncTime()
@@ -346,10 +344,9 @@ void RosNode::syncTime()
 
 bool RosNode::spinConnected()
 {
-  xiaomi::LidarChunk chunk;
-  if (lidar_.receive(chunk, LIDAR_WAIT_TICKS))
+  if (lidar_.receiveScan(completed_scan_, LIDAR_WAIT_TICKS))
   {
-    handleLidarChunk(chunk);
+    publishScan();
   }
   ignoreResult(rclc_executor_spin_some(&executor_, 1));
 
@@ -370,22 +367,16 @@ bool RosNode::spinConnected()
   return true;
 }
 
-void RosNode::handleLidarChunk(const xiaomi::LidarChunk & chunk)
-{
-  if (assembler_.addChunk(chunk, esp_timer_get_time()))
-  {
-    publishScan();
-  }
-}
-
 void RosNode::publishScan()
 {
-  setStamp(nowNs(), scan_msg_.header.stamp);
-  scan_msg_.scan_time = assembler_.scanSeconds();
+  // The revolution may have waited for the network: the stamp is the time it was completed.
+  const int64_t age_ns = (esp_timer_get_time() - completed_scan_.completed_us) * 1000;
+  setStamp(nowNs() - age_ns, scan_msg_.header.stamp);
+  scan_msg_.scan_time = completed_scan_.seconds;
   scan_msg_.time_increment = scan_msg_.scan_time / ScanAssembler::SAMPLES_PER_REVOLUTION;
 
   // The LIDAR turns clockwise while ROS angles grow counter-clockwise: the samples are mirrored.
-  const ScanAssembler::Scan & scan = assembler_.scan();
+  const ScanAssembler::Scan & scan = completed_scan_.distances;
   for (size_t i = 0; i < ScanAssembler::SAMPLES_PER_REVOLUTION; ++i)
   {
     const size_t source =

@@ -114,7 +114,6 @@ XiaomiLidar::Config makeLidarConfig()
   config.pwm_frequency_hz = LIDAR_PWM_FREQUENCY_HZ;
   config.pwm_initial_duty_percent = LIDAR_PWM_INITIAL_DUTY_PERCENT;
   config.desired_rpm = LIDAR_DESIRED_RPM;
-  config.queue_length = LIDAR_QUEUE_LENGTH;
   config.task_stack_size = LIDAR_TASK_STACK_SIZE;
   config.task_priority = LIDAR_TASK_PRIORITY;
   config.task_core = LIDAR_TASK_CORE;

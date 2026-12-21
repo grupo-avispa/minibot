@@ -58,9 +58,6 @@ inline constexpr uint32_t LIDAR_TASK_PRIORITY = 1;
 /// CPU core where the serial reading task runs.
 inline constexpr int LIDAR_TASK_CORE = 0;
 
-/// Number of scan chunks (frames of about 22 degrees) that fit in the queue.
-inline constexpr uint32_t LIDAR_QUEUE_LENGTH = 64;
-
 /** @} */
 
 #endif  // CONFIG_LIDAR_HPP

@@ -21,6 +21,7 @@
 #ifndef XIAOMI_LIDAR_HPP
 #define XIAOMI_LIDAR_HPP
 
+#include <atomic>
 #include <cstdint>
 
 #include "driver/gpio.h"
@@ -28,13 +29,16 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
+#include "scan_assembler.hpp"
 #include "xiaomi_protocol.hpp"
 
 /**
  * @brief Reads the LIDAR frames in a task and keeps its motor at the desired speed.
  *
- * The scan frames are sent to a queue as chunks, so the consumer never blocks the serial reading.
- * When the queue is full the newest chunk is discarded.
+ * The reading task joins the chunks of every revolution itself, so a slow consumer (for example
+ * a network that delays the publication) can never make it lose part of a revolution. The last
+ * complete revolution waits in a queue of one element: if the consumer is late, the older
+ * revolution is replaced by the newer one as a whole.
  */
 class XiaomiLidar
 {
@@ -58,8 +62,6 @@ public:
     uint32_t pwm_initial_duty_percent;
     /** @brief Desired rotation speed in RPM. */
     float desired_rpm;
-    /** @brief Number of chunks the queue can hold. */
-    uint32_t queue_length;
     /** @brief Stack size of the reading task in bytes. */
     uint32_t task_stack_size;
     /** @brief Priority of the reading task. */
@@ -81,6 +83,19 @@ public:
   XiaomiLidar & operator=(XiaomiLidar &&) = delete;
 
   /**
+   * @brief A complete revolution of the LIDAR.
+   */
+  struct CompletedScan
+  {
+    /** @brief Distances of the revolution in distance units, indexed by angle. */
+    ScanAssembler::Scan distances{};
+    /** @brief Time the revolution took, in seconds. */
+    float seconds = 0.0f;
+    /** @brief Time the revolution was completed, in the esp_timer clock (microseconds). */
+    int64_t completed_us = 0;
+  };
+
+  /**
    * @brief Configures the UART and the motor PWM, creates the queue and starts the reading task.
    *
    * It aborts if the hardware cannot be set up.
@@ -88,13 +103,23 @@ public:
   void begin();
 
   /**
-   * @brief Waits for the next chunk of a scan.
+   * @brief Waits for the next complete revolution.
    *
-   * @param chunk Receives the chunk.
+   * @param scan Receives the revolution.
    * @param timeout_ticks Maximum time to wait.
-   * @return True if a chunk was received.
+   * @return True if a revolution was received.
    */
-  bool receive(xiaomi::LidarChunk & chunk, TickType_t timeout_ticks);
+  bool receiveScan(CompletedScan & scan, TickType_t timeout_ticks);
+
+  /**
+   * @brief Number of complete revolutions that were replaced before the consumer took them.
+   *
+   * @return The count since the start.
+   */
+  uint32_t droppedScans() const
+  {
+    return dropped_scans_;
+  }
 
   /**
    * @brief Last rotation speed reported by the LIDAR.
@@ -127,11 +152,13 @@ private:
   void handleFrame(const xiaomi::Frame & frame);
 
   /**
-   * @brief Converts the samples of a scan frame into a chunk and queues it.
+   * @brief Converts the samples of a scan frame into a chunk and adds it to the revolution.
+   *
+   * When the chunk completes a revolution, it is left in the queue for the consumer.
    *
    * @param frame Scan frame.
    */
-  void queueChunk(const xiaomi::Frame & frame);
+  void assembleChunk(const xiaomi::Frame & frame);
 
   /**
    * @brief Integral controller of the rotation speed that acts on the motor PWM.
@@ -151,14 +178,16 @@ private:
 
   /** @brief Configuration of the driver. */
   Config config_;
-  /** @brief Queue of chunks between the reading task and the consumer. */
+  /** @brief Queue of one element with the last complete revolution. */
   QueueHandle_t queue_ = nullptr;
+  /** @brief Joins the chunks into revolutions. Only the reading task uses it. */
+  ScanAssembler assembler_;
+  /** @brief Number of revolutions replaced before the consumer took them. */
+  std::atomic<uint32_t> dropped_scans_{0};
   /** @brief Last rotation speed reported by the LIDAR in RPM. */
   volatile float current_rpm_ = 0.0f;
   /** @brief Current duty cycle of the motor PWM in LEDC counts. */
   uint32_t current_duty_ = 0;
-  /** @brief True while chunks are being dropped, so the warning is logged once per episode. */
-  bool dropping_ = false;
   /** @brief Time of the last speed control update in microseconds. */
   int64_t last_control_us_ = 0;
   /** @brief Number of speed control updates, used to log the speed periodically. */

@@ -213,10 +213,10 @@ The debug settings in `platformio.ini` work around problems of the default tooli
 | Task            | Core | Priority | Purpose                                                              |
 | --------------- | ---- | -------- | -------------------------------------------------------------------- |
 | **micro_ros**   | 1    | 5        | Connection with the Agent, scan assembly, timers and executor         |
-| **lidar_serial**| 0    | 1        | Reads the LIDAR UART, controls its speed and queues the scan chunks   |
+| **lidar_serial**| 0    | 1        | Reads the LIDAR UART, controls its speed and joins the scan chunks    |
 | `pid_loop`      | -    | timer    | One `esp_timer` per motor runs the speed PID every 10 ms              |
 
-The LIDAR task sends chunks of about 22 degrees through a queue. The micro-ROS task joins them into a full revolution (`ScanAssembler`) and publishes it.
+The LIDAR task receives chunks of about 22 degrees (about 85 per second) and joins them into a full revolution (`ScanAssembler`). The last complete revolution waits in a queue of one element and the micro-ROS task publishes it. If the network delays the publication, the older revolution is replaced as a whole: the scan is never published with missing chunks. The log of the LIDAR shows `scans dropped`, the number of revolutions replaced that way.
 
 ## Project structure
 

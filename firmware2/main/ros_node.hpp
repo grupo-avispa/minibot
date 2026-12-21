@@ -102,14 +102,14 @@ private:
   void destroyEntities();
 
   /**
-   * @brief One iteration of the connected state: scan assembly, callbacks and Agent check.
+   * @brief One iteration of the connected state: LIDAR scan, callbacks and Agent check.
    *
    * @return False if the Agent was lost.
    */
   bool spinConnected();
 
   /**
-   * @brief Drops the LIDAR chunks while there is no connection, so the queue does not fill.
+   * @brief Drops the pending LIDAR revolution while there is no connection.
    */
   void discardLidarData();
 
@@ -117,13 +117,6 @@ private:
    * @brief Synchronizes the clock with the Agent.
    */
   void syncTime();
-
-  /**
-   * @brief Adds a LIDAR chunk to the scan in progress and publishes it when it is complete.
-   *
-   * @param chunk Chunk received from the LIDAR.
-   */
-  void handleLidarChunk(const xiaomi::LidarChunk & chunk);
 
   /**
    * @brief Fills and publishes the LaserScan from a complete revolution.
@@ -197,8 +190,8 @@ private:
   Bmi160 * imu_;
   /** @brief Number of consecutive failed IMU reads. */
   int imu_failed_reads_ = 0;
-  /** @brief Joins the LIDAR chunks into revolutions. */
-  ScanAssembler assembler_;
+  /** @brief Last revolution received from the LIDAR, until it is published. */
+  XiaomiLidar::CompletedScan completed_scan_;
 
   /** @brief Connection state. */
   State state_ = State::WAITING_AGENT;

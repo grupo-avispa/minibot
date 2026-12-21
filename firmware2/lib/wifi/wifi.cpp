@@ -177,6 +177,9 @@ void WifiManager::begin()
   configureAccessPointNetwork();
   openPortal();
   ESP_ERROR_CHECK(esp_wifi_start());
+  // The default modem sleep delays every exchange up to a beacon interval (about 100 ms): the
+  // reliable micro-ROS streams wait for acknowledgements and the scans arrive late and in bursts.
+  ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
   ESP_LOGI(TAG, "Portal open: join '%s' and browse to http://%s", ap_ssid_.c_str(), AP_ADDRESS);
 }
 
