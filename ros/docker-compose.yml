@@ -33,7 +33,8 @@ services:
     environment:
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-42}
       - FASTDDS_BUILTIN_TRANSPORTS=UDPv4
-    command: udp4 --port ${AGENT_PORT:-8888}
+    # The firmware finds the Agent by discovery (port 7400) and falls back to AGENT_PORT
+    command: udp4 --port ${AGENT_PORT:-9999} --discovery 7400
 
   # Robot model: TF of the sensors (needed by both modes)
   description:
