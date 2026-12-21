@@ -74,19 +74,10 @@ def test_inertials_are_physical(urdf):
     assert 0.9 < total < 1.4, 'total mass %.3f kg out of range' % total
 
 
-def test_lidar_zero_is_calibrated_value(urdf):
-    j = next(j for j in urdf.iter('joint') if j.find('child').get('link') == 'laser_link')
-    yaw = float(j.find('origin').get('rpy').split()[2])
-    assert yaw == pytest.approx(float(calibration('lidar_zero_yaw')))
-
-
-def test_lidar_meshes_keep_the_cad_orientation(urdf):
-    laser = next(link for link in urdf.iter('link') if link.get('name') == 'laser_link')
+def test_laser_is_only_a_translation_of_base_link(urdf):
     joint = next(j for j in urdf.iter('joint') if j.find('child').get('link') == 'laser_link')
     assert joint.find('parent').get('link') == 'base_link'
+    assert [float(v) for v in joint.find('origin').get('rpy').split()] == [0, 0, 0]
     xyz = [float(v) for v in joint.find('origin').get('xyz').split()]
     assert xyz == pytest.approx([float(v) for v in calibration('lidar_xyz').split()])
-    joint_yaw = float(joint.find('origin').get('rpy').split()[2])
-    for visual in laser.iter('visual'):
-        mesh_yaw = float(visual.find('origin').get('rpy').split()[2])
-        assert joint_yaw + mesh_yaw == pytest.approx(0.0), 'the mesh turns with the frame'
+    assert xyz[2] > 0.05, 'the LiDAR is over the robot'

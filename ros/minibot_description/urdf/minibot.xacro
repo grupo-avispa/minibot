@@ -87,20 +87,9 @@
   </xacro:macro>
 
   <!-- Mass, center of mass and inertia computed from the parts (see minibot_calibration.xacro) -->
-  <!-- yaw: rotation of the link with respect to the axes of the CAD. The center of mass and the
-       axes of the inertia are given in the CAD axes, so they are brought to the frame of the link -->
-  <xacro:macro name="cad_inertial" params="mass com inertia yaw:=0">
-    <xacro:property name="cx" value="${float(com.split()[0])}"/>
-    <xacro:property name="cy" value="${float(com.split()[1])}"/>
-    <xacro:property name="cz" value="${float(com.split()[2])}"/>
+  <xacro:macro name="cad_inertial" params="mass com inertia">
     <inertial>
-      <xacro:if value="${yaw == 0}">
-        <origin xyz="${com}" rpy="0 0 0"/>
-      </xacro:if>
-      <xacro:unless value="${yaw == 0}">
-        <origin xyz="${cx * cos(yaw) + cy * sin(yaw)} ${-cx * sin(yaw) + cy * cos(yaw)} ${cz}"
-                rpy="0 0 ${-yaw}"/>
-      </xacro:unless>
+      <origin xyz="${com}" rpy="0 0 0"/>
       <mass value="${mass}"/>
       <inertia ixx="${inertia.split()[0]}" ixy="${inertia.split()[1]}" ixz="${inertia.split()[2]}"
                iyy="${inertia.split()[3]}" iyz="${inertia.split()[4]}" izz="${inertia.split()[5]}"/>
@@ -261,22 +250,20 @@
   <xacro:fixed_link name="imu_link" parent="pcb_link" xyz="${imu_xyz}" rpy="${imu_rpy}"/>
 
   <!-- LiDAR 3irobotix Delta-2A. A single link: it is the frame of the measurements (/scan) and
-       carries the meshes. Its joint with base_link holds the position of the sensor and the
-       rotation of its 0 degrees (lidar_zero_yaw), so the meshes and the inertia, drawn in the
-       axes of the CAD, are turned back by the same angle -->
+       carries the meshes. It has the same orientation as base_link: the firmware publishes the scan
+       already turned so its 0 degrees point to the front of the robot (LIDAR_FRONT_ANGLE_DEG) -->
   <link name="laser_link">
-    <xacro:mesh_visual file="lidar_base"   material="black"    rpy="0 0 ${-lidar_zero_yaw}"/>
-    <xacro:mesh_visual file="lidar_turret" material="lidar_red" rpy="0 0 ${-lidar_zero_yaw}"/>
+    <xacro:mesh_visual file="lidar_base"   material="black"/>
+    <xacro:mesh_visual file="lidar_turret" material="lidar_red"/>
     <collision>
       <origin xyz="0 0 -0.011" rpy="0 0 0"/>
       <geometry>
         <cylinder radius="0.037" length="0.040"/>
       </geometry>
     </collision>
-    <xacro:cad_inertial mass="${lidar_mass}" com="${lidar_com}" inertia="${lidar_inertia}"
-                        yaw="${lidar_zero_yaw}"/>
+    <xacro:cad_inertial mass="${lidar_mass}" com="${lidar_com}" inertia="${lidar_inertia}"/>
   </link>
 
-  <!-- Base link to laser -->
-  <xacro:fixed_link name="laser_link" parent="base_link" xyz="${lidar_xyz}" rpy="0 0 ${lidar_zero_yaw}"/>
+  <!-- Base link to laser: only the position of the sensor, mostly its height -->
+  <xacro:fixed_link name="laser_link" parent="base_link" xyz="${lidar_xyz}" rpy="0 0 0"/>
 </robot>
