@@ -183,6 +183,11 @@ extern "C" void app_main(void)
       {
         web.setPortalActive(active);
       });
+  web.setDiagnostics(
+      []()
+      {
+        return lidar.diagnostics();
+      });
   web.setBeforeUpdate(
       []()
       {

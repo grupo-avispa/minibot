@@ -80,4 +80,4 @@ static constexpr char AGENT_PORT[] = "9999";
 
 /** @} */
 
-#endif // CONFIG_TRANSPORT_HPP
+#endif  // CONFIG_TRANSPORT_HPP

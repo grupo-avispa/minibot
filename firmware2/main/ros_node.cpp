@@ -60,8 +60,9 @@ constexpr size_t EXECUTOR_HANDLES = 3;
 /// Minimum range of the LIDAR in meters.
 constexpr float LIDAR_RANGE_MIN_M = 0.1f;
 
-/// Maximum range of the LIDAR in meters.
-constexpr float LIDAR_RANGE_MAX_M = 6.0f;
+/// Maximum range of the LIDAR in meters (8 m in the datasheet of the Delta-2A). The distances
+/// beyond it are noise and are published as invalid.
+constexpr float LIDAR_RANGE_MAX_M = 8.0f;
 
 /// Number of consecutive failed IMU reads between two warnings.
 constexpr int IMU_READ_FAILURES_BETWEEN_WARNINGS = 250;
@@ -390,7 +391,8 @@ void RosNode::publishScan()
   {
     const size_t source =
         (ScanAssembler::SAMPLES_PER_REVOLUTION - i) % ScanAssembler::SAMPLES_PER_REVOLUTION;
-    scan_ranges_[i] = static_cast<float>(scan[source]) * xiaomi::METERS_PER_DISTANCE_UNIT;
+    const float range = static_cast<float>(scan[source]) * xiaomi::METERS_PER_DISTANCE_UNIT;
+    scan_ranges_[i] = (range <= LIDAR_RANGE_MAX_M) ? range : 0.0f;
   }
   const int64_t publish_start_us = esp_timer_get_time();
   // A confirmation that does not arrive in time is reported as an error, but the scan was sent.

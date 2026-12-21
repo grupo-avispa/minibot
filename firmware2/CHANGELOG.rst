@@ -7,6 +7,8 @@ Unreleased
 Added
 ^^^^^
 
+* ``/info`` returns a ``diagnostics`` field with the scan frames received, the frames rejected by the checksum and the revolutions dropped (``XiaomiLidar::diagnostics()``, ``WebServer::setDiagnostics()``).
+
 * ``lib/motors``: ``BdcMotor`` (MCPWM driver, PCNT quadrature decoder and incremental PID per wheel) and ``DiffBase`` (velocity commands to wheel speeds, odometry integrated from the encoders).
 * ``lib/lidar``: ``XiaomiLidar`` driver for the Delta-2A, ``xiaomi::FrameParser`` and ``ScanAssembler``, which joins the chunks of a revolution into a 400 sample ``LaserScan``.
 * ``lib/imu``: ``Bmi160`` driver over the ESP-IDF I2C master.
@@ -43,6 +45,9 @@ Changed
 
 Fixed
 ^^^^^
+
+* ``/scan`` has 384 samples per revolution (``xiaomi::SAMPLES_PER_REVOLUTION``, 0.9375 degrees) instead of 400. The Delta-2A sends 16 frames of 24 samples per revolution; with 400 bins every frame left one bin empty and the angle of the samples drifted up to 0.9 degrees inside each frame.
+* ``/scan`` has ``range_max`` 8 m (``LIDAR_RANGE_MAX_M``) and the distances beyond it are published as invalid: the walls between 6 and 8 m were cut into free rays by the mapping.
 
 * The ``odom`` -> ``base_link`` TF is stamped with the instant of the measurement. ``TF_STAMP_OFFSET_MS`` (140 ms ahead) was removed: the real latency of the TF is 25 ms (100 ms at most), so every pose arrived 140 ms late for the mapping, which smears the map when the robot turns. The ``/scan`` is stamped with the middle of its revolution.
 

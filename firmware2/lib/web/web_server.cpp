@@ -292,6 +292,11 @@ void WebServer::setPortalActive(bool active)
   }
 }
 
+void WebServer::setDiagnostics(std::function<std::string()> provider)
+{
+  diagnostics_ = std::move(provider);
+}
+
 void WebServer::setBeforeUpdate(std::function<void()> callback)
 {
   before_update_ = std::move(callback);
@@ -424,6 +429,10 @@ esp_err_t WebServer::handleInfo(httpd_req_t * request)
   cJSON_AddStringToObject(json.get(), "built", application->date);
   cJSON_AddStringToObject(json.get(), "partition", running != nullptr ? running->label : "");
   cJSON_AddStringToObject(json.get(), "station", statusName(self->wifi_.status()));
+  if (self->diagnostics_)
+  {
+    cJSON_AddStringToObject(json.get(), "diagnostics", self->diagnostics_().c_str());
+  }
   std::unique_ptr<char, decltype(&cJSON_free)> text(cJSON_PrintUnformatted(json.get()),
                                                     &cJSON_free);
   return sendJson(request, text ? text.get() : "{}");

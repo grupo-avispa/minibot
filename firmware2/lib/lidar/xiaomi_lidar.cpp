@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 
 #include "driver/ledc.h"
 #include "esp_log.h"
@@ -123,6 +124,15 @@ bool XiaomiLidar::receiveScan(CompletedScan & scan, TickType_t timeout_ticks)
   return xQueueReceive(queue_, &scan, timeout_ticks) == pdTRUE;
 }
 
+std::string XiaomiLidar::diagnostics() const
+{
+  char text[96];
+  std::snprintf(text, sizeof(text), "lidar frames %u bad %u dropped_scans %u",
+                static_cast<unsigned>(frames_), static_cast<unsigned>(bad_frames_),
+                static_cast<unsigned>(dropped_scans_.load()));
+  return text;
+}
+
 void XiaomiLidar::taskEntry(void * arg)
 {
   static_cast<XiaomiLidar *>(arg)->readLoop();
@@ -144,6 +154,7 @@ void XiaomiLidar::readLoop()
         handleFrame(parser.frame());
       }
     }
+    bad_frames_ = parser.checksumErrors();
   }
 }
 
@@ -187,6 +198,7 @@ void XiaomiLidar::assembleChunk(const xiaomi::Frame & frame)
     chunk.distances[i] =
         static_cast<uint16_t>((frame.parameters[offset + 1] << 8) | frame.parameters[offset + 2]);
   }
+  ++frames_;
   const int64_t now_us = esp_timer_get_time();
   if (!assembler_.addChunk(chunk, now_us))
   {

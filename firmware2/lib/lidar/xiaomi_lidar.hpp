@@ -23,6 +23,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <string>
 
 #include "driver/gpio.h"
 #include "driver/uart.h"
@@ -122,6 +123,13 @@ public:
   }
 
   /**
+   * @brief Health of the serial link, as text for the diagnostics of the robot.
+   *
+   * @return Scan frames received, frames rejected by the checksum and revolutions dropped.
+   */
+  std::string diagnostics() const;
+
+  /**
    * @brief Last rotation speed reported by the LIDAR.
    *
    * @return The speed in RPM.
@@ -176,6 +184,10 @@ private:
    */
   void setPwmDuty(uint32_t duty);
 
+  /** @brief Number of scan frames received. */
+  uint32_t frames_ = 0;
+  /** @brief Number of frames rejected by the checksum. */
+  uint32_t bad_frames_ = 0;
   /** @brief Configuration of the driver. */
   Config config_;
   /** @brief Queue of one element with the last complete revolution. */

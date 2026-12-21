@@ -88,6 +88,10 @@ bool FrameParser::feed(uint8_t byte)
     case State::CHECKSUM_LOW:
       received_checksum_ |= byte;
       state_ = State::HEADER;
+      if (received_checksum_ != checksum_)
+      {
+        ++checksum_errors_;
+      }
       return received_checksum_ == checksum_;
   }
   return false;

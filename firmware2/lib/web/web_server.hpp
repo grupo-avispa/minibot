@@ -89,6 +89,13 @@ public:
    */
   void setBeforeUpdate(std::function<void()> callback);
 
+  /**
+   * @brief Sets the function that returns extra text for the "diagnostics" field of `/info`.
+   *
+   * @param provider Function to call on every request.
+   */
+  void setDiagnostics(std::function<std::string()> provider);
+
 private:
   /**
    * @brief Sends the page of the portal.
@@ -185,6 +192,8 @@ private:
   DnsServer dns_;
   /** @brief Function called before the firmware is written. */
   std::function<void()> before_update_;
+  /** @brief Provider of the diagnostics text of `/info`, or empty. */
+  std::function<std::string()> diagnostics_;
 };
 
 #endif  // WEB_SERVER_HPP

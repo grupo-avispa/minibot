@@ -37,8 +37,7 @@ class ScanAssembler
 {
 public:
   /// Number of samples of a complete revolution.
-  static constexpr size_t SAMPLES_PER_REVOLUTION =
-      xiaomi::ANGLE_UNITS_PER_REVOLUTION / xiaomi::ANGLE_UNITS_PER_SAMPLE;
+  static constexpr size_t SAMPLES_PER_REVOLUTION = xiaomi::SAMPLES_PER_REVOLUTION;
 
   /// Distances of a revolution in distance units, indexed by angle. Zero means not valid.
   using Scan = std::array<uint16_t, SAMPLES_PER_REVOLUTION>;

@@ -37,8 +37,10 @@ bool ScanAssembler::addChunk(const xiaomi::LidarChunk & chunk, int64_t now_us)
   }
   last_start_angle_ = chunk.start_angle;
 
-  const size_t first_bin =
-      (chunk.start_angle + xiaomi::ANGLE_UNITS_PER_SAMPLE / 2) / xiaomi::ANGLE_UNITS_PER_SAMPLE;
+  // The frames are contiguous: the angle of the first sample, rounded to the grid of the samples.
+  const size_t first_bin = (static_cast<uint32_t>(chunk.start_angle) * SAMPLES_PER_REVOLUTION +
+                            xiaomi::ANGLE_UNITS_PER_REVOLUTION / 2) /
+                           xiaomi::ANGLE_UNITS_PER_REVOLUTION;
   for (size_t i = 0; i < chunk.sample_count; ++i)
   {
     current_[(first_bin + i) % SAMPLES_PER_REVOLUTION] = chunk.distances[i];

@@ -68,11 +68,12 @@ inline constexpr float DEGREES_PER_ANGLE_UNIT = 0.01f;
 /// Distance unit of the frames in meters (0.25 mm).
 inline constexpr float METERS_PER_DISTANCE_UNIT = 0.25f * 0.001f;
 
-/// Angular spacing between consecutive samples, in angle units (0.9 degrees).
-inline constexpr uint16_t ANGLE_UNITS_PER_SAMPLE = 90;
-
 /// Number of angle units of a full revolution (360 degrees).
 inline constexpr uint16_t ANGLE_UNITS_PER_REVOLUTION = 36000;
+
+/// Number of samples of a full revolution: 16 frames of 24 samples, 2250 angle units apart
+/// (measured on the Delta-2A: 2000 samples per second at 315 RPM).
+inline constexpr uint32_t SAMPLES_PER_REVOLUTION = 384;
 
 /**
  * @brief A frame received from the LIDAR.
@@ -126,6 +127,13 @@ public:
     return frame_;
   }
 
+public:
+  /** @brief Number of frames rejected by the checksum since the start. */
+  uint32_t checksumErrors() const
+  {
+    return checksum_errors_;
+  }
+
 private:
   /**
    * @brief Position of the parser inside a frame.
@@ -164,6 +172,8 @@ private:
   uint16_t checksum_ = 0;
   /** @brief Checksum received in the frame. */
   uint16_t received_checksum_ = 0;
+  /** @brief Number of frames rejected by the checksum. */
+  uint32_t checksum_errors_ = 0;
   /** @brief Number of parameter bytes received so far. */
   uint16_t parameter_count_ = 0;
 };
