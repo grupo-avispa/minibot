@@ -257,12 +257,11 @@ bool WifiManager::setCredentials(const std::string & ssid, const std::string & p
     applyStationConfig(target_);
   }
   ESP_LOGI(TAG, "Trying the network '%s'", ssid.c_str());
-  // A disconnection event makes the handler connect again with the new settings. If the station
-  // was not connected, there is no event and the connection is started here.
-  if (esp_wifi_disconnect() != ESP_OK)
-  {
-    esp_wifi_connect();
-  }
+  // Dropping the current link (if any) makes the new settings take effect. The driver reports
+  // success even when the station was not connected, and then no disconnection event follows:
+  // the connection is always started here too. A second request is rejected harmlessly.
+  esp_wifi_disconnect();
+  esp_wifi_connect();
   return true;
 }
 

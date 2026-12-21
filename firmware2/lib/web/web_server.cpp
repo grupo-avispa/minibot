@@ -70,6 +70,8 @@ label{display:block;margin:1rem 0 .25rem;font-weight:600}
 input{box-sizing:border-box;width:100%;padding:.7rem;font-size:1rem;border:1px solid #b8c0cc;border-radius:.4rem}
 button{margin-top:1.25rem;width:100%;padding:.8rem;font-size:1rem;border:0;border-radius:.4rem;background:#1769e0;color:#fff}
 button:disabled{background:#8aa8d8}
+label.check{display:flex;align-items:center;gap:.5rem;margin:.6rem 0 0;font-weight:400}
+label.check input{width:auto}
 #msg{margin-top:1rem;min-height:1.5rem}
 .ok{color:#177a3c}.bad{color:#b3261e}
 </style></head><body><main>
@@ -81,6 +83,7 @@ button:disabled{background:#8aa8d8}
 <datalist id="networks"></datalist>
 <label for="password">Password</label>
 <input id="password" type="password" autocomplete="off">
+<label class="check"><input id="reveal" type="checkbox"> Show password</label>
 <button id="send" type="submit">Connect</button>
 </form>
 <p id="msg"></p>
@@ -106,6 +109,10 @@ async function scan() {
   }
 }
 
+$('reveal').addEventListener('change', () => {
+  $('password').type = $('reveal').checked ? 'text' : 'password';
+});
+
 $('form').addEventListener('submit', async event => {
   event.preventDefault();
   $('send').disabled = true;
@@ -117,9 +124,15 @@ $('form').addEventListener('submit', async event => {
       body: JSON.stringify({ssid: $('ssid').value, password: $('password').value})
     });
     if (!answer.ok) throw new Error('Invalid data');
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 60; i++) {
       await sleep(1000);
-      const state = await (await fetch('/status')).json();
+      let state;
+      try {
+        state = await (await fetch('/status', {signal: AbortSignal.timeout(4000)})).json();
+      } catch (error) {
+        // The phone may be switching networks while the robot changes channel.
+        continue;
+      }
       if (state.submission === 'accepted') {
         show('Connected. The robot has the address ' + state.ip +
              '. Its own network will switch off: join your usual network again.', 'ok');
