@@ -49,6 +49,14 @@ inline constexpr uint32_t LIDAR_PWM_INITIAL_DUTY_PERCENT = 87;
 /// Desired rotation speed of the LIDAR in RPM.
 inline constexpr float LIDAR_DESIRED_RPM = 315.0f;
 
+/// Angle of the front of the robot (the direction in which it drives forward) in the frame of
+/// the sensor, in degrees, counter-clockwise as in ROS. It is the angle at which the front of the
+/// robot appears in the raw measurements of the LIDAR. Measured by moving the robot forward and
+/// backward and computing the displacement from the scans: 106 degrees (104 to 107 in four legs).
+/// The scan is published turned by this angle, so its 0 degrees point to the front of the robot
+/// and the frame of the scan has the same orientation as base_link.
+inline constexpr float LIDAR_FRONT_ANGLE_DEG = 106.0f;
+
 /// Stack size in bytes of the serial reading task.
 inline constexpr uint32_t LIDAR_TASK_STACK_SIZE = 6144;
 

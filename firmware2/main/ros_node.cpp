@@ -26,6 +26,7 @@
 #include <rmw_microros/rmw_microros.h>
 
 #include "config_imu.hpp"
+#include "config_lidar.hpp"
 #include "config_ros.hpp"
 #include "config_transport.hpp"
 #include "esp_log.h"
@@ -59,6 +60,10 @@ constexpr size_t EXECUTOR_HANDLES = 3;
 
 /// Minimum range of the LIDAR in meters.
 constexpr float LIDAR_RANGE_MIN_M = 0.1f;
+
+/// Samples the scan is turned by, so the front of the robot is at 0 degrees.
+constexpr size_t LIDAR_FRONT_OFFSET_SAMPLES = static_cast<size_t>(
+    LIDAR_FRONT_ANGLE_DEG * ScanAssembler::SAMPLES_PER_REVOLUTION / 360.0f + 0.5f);
 
 /// Maximum range of the LIDAR in meters (8 m in the datasheet of the Delta-2A). The distances
 /// beyond it are noise and are published as invalid.
@@ -388,11 +393,13 @@ void RosNode::publishScan()
   scan_msg_.time_increment = scan_msg_.scan_time / ScanAssembler::SAMPLES_PER_REVOLUTION;
 
   // The LIDAR turns clockwise while ROS angles grow counter-clockwise: the samples are mirrored.
+  // The sensor does not look to the front of the robot at its zero: the scan is turned so that
+  // sample 0 points to the front.
   const ScanAssembler::Scan & scan = completed_scan_.distances;
-  for (size_t i = 0; i < ScanAssembler::SAMPLES_PER_REVOLUTION; ++i)
+  constexpr size_t SAMPLES = ScanAssembler::SAMPLES_PER_REVOLUTION;
+  for (size_t i = 0; i < SAMPLES; ++i)
   {
-    const size_t source =
-        (ScanAssembler::SAMPLES_PER_REVOLUTION - i) % ScanAssembler::SAMPLES_PER_REVOLUTION;
+    const size_t source = (SAMPLES - (i + LIDAR_FRONT_OFFSET_SAMPLES) % SAMPLES) % SAMPLES;
     const float range = static_cast<float>(scan[source]) * xiaomi::METERS_PER_DISTANCE_UNIT;
     scan_ranges_[i] = (range <= LIDAR_RANGE_MAX_M) ? range : 0.0f;
   }

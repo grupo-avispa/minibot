@@ -48,6 +48,8 @@ Changed
 Fixed
 ^^^^^
 
+* ``/scan`` is published turned by ``LIDAR_FRONT_ANGLE_DEG`` (106 degrees, ``config_lidar.hpp``) so its 0 degrees point to the front of the robot and ``laser_link`` has the orientation of ``base_link``. The angle was measured by moving the robot forward and backward and computing the displacement from the scans (104 to 107 degrees in four legs). The rotation was in the URDF (``lidar_zero_yaw``, calibrated with the old firmware), which projected the scans about 172 degrees away from the direction of travel.
+
 * ``/scan`` has 384 samples per revolution (``xiaomi::SAMPLES_PER_REVOLUTION``, 0.9375 degrees) instead of 400. The Delta-2A sends 16 frames of 24 samples per revolution; with 400 bins every frame left one bin empty and the angle of the samples drifted up to 0.9 degrees inside each frame.
 * ``/scan`` has ``range_max`` 8 m (``LIDAR_RANGE_MAX_M``) and the distances beyond it are published as invalid: the walls between 6 and 8 m were cut into free rays by the mapping.
 
