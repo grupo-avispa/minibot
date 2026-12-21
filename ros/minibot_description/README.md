@@ -22,5 +22,5 @@ To see the model in RViz with sliders for the wheels, without the robot:
 
 The model is split in `urdf/minibot.xacro` (links, joints and materials) and `urdf/minibot_calibration.xacro` (measurements, frames, masses and inertias taken from the CAD, with the source of each datum).
 
-The LiDAR is a single link, `laser_link`, which is the frame of `/scan` and carries the meshes. Its joint with `base_link` is only the position of the sensor (`lidar_xyz`, mostly its height): it has the same orientation as the robot. The 0° of the sensor does not point to the front of the robot, so the firmware publishes the scan already turned (`LIDAR_FRONT_ANGLE_DEG` in `firmware2/include/config_lidar.hpp`).
+The LiDAR is a single link, `laser_link`, which is the frame of `/scan` and carries the meshes. Its joint with `base_link` is only the position of the sensor (`lidar_xyz`, mostly its height): it has the same orientation as the robot. The 0° of the sensor does not point to the front of the robot, so the firmware publishes the scan already turned (`LIDAR_FRONT_ANGLE_DEG` in `firmware/include/config_lidar.hpp`).
 

@@ -1,7 +1,8 @@
 name: Firmware
 
-# Builds the micro-ROS firmware (firmware/, PlatformIO). The micro-ROS static library is built
-# inside Docker by micro_ros_platformio, which is available in the GitHub runners.
+# Builds the micro-ROS firmware (firmware/, ESP-IDF with PlatformIO). The micro-ROS component is a
+# git submodule and its static library is compiled from source with colcon, which takes several
+# minutes on the first build (scripts/sanitize_env.py installs the build tools it needs).
 on:
   push:
     branches: [main]
@@ -17,11 +18,14 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: firmware
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - uses: actions/setup-python@v5
         with:
@@ -30,19 +34,22 @@ jobs:
       - name: Cache PlatformIO
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.platformio
-            firmware/.pio/libdeps
-          key: pio-${{ hashFiles('firmware/platformio.ini', 'firmware/custom.meta') }}
+          path: ~/.platformio
+          key: pio-${{ hashFiles('firmware/platformio.ini', 'firmware/app-colcon.meta', 'firmware/partitions.csv', 'firmware/main/idf_component.yml') }}
 
       - name: Install PlatformIO
         run: pip install platformio
 
+      # On a fresh machine the first build only creates the ESP-IDF environment and can fail once
+      # (see firmware/docs/build-environment.md): build again.
       - name: Build
-        run: pio run
+        run: pio run || pio run
 
       - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
           name: minibot-firmware
-          path: firmware/.pio/build/*/firmware.bin
+          path: |
+            firmware/.pio/build/*/firmware.bin
+            firmware/.pio/build/*/bootloader.bin
+            firmware/.pio/build/*/partitions.bin

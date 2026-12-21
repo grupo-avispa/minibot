@@ -32,7 +32,9 @@ Added
 Changed
 ^^^^^^^
 
-* ``ROS_DOMAIN_ID`` is 42 (it was 11), the same as ``firmware2/docker-compose.yml`` and the default of ``ros/docker-compose.yml`` and ``ros/.env.example``.
+* The folder ``firmware2`` is now ``firmware`` and the previous Arduino firmware (``firmware/``, ESP32, with the OLED, LED and audio module) was removed. The path of the submodule ``micro_ros_espidf_component`` is ``firmware/components/micro_ros_espidf_component``.
+
+* ``ROS_DOMAIN_ID`` is 42 (it was 11), the same as ``firmware/docker-compose.yml`` and the default of ``ros/docker-compose.yml`` and ``ros/.env.example``.
 
 * ``XiaomiLidar`` joins the chunks of each revolution in its own task (``ScanAssembler``) and leaves the last complete one in a queue of one element (``receiveScan()``, ``CompletedScan``, ``droppedScans()``). ``LIDAR_QUEUE_LENGTH`` and ``Config::queue_length`` were removed. The ``/scan`` stamp is the time the revolution was completed.
 

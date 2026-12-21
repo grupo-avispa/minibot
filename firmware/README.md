@@ -39,7 +39,7 @@ This repository uses a git submodule for the micro-ROS component, so clone it re
 
 ```bash
 git clone --recurse-submodules https://github.com/grupo-avispa/minibot.git
-cd minibot/firmware2
+cd minibot/firmware
 ```
 
 or, if you already cloned it:
