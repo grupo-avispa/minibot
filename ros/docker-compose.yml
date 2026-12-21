@@ -19,6 +19,9 @@ x-minibot: &minibot
   ipc: host
   environment:
     - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+    # Shared memory does not work between a container (root) and the tools of the host: without
+    # this the host sees the topics but not their data (for example /tf_static and map -> odom)
+    - FASTDDS_BUILTIN_TRANSPORTS=UDPv4
   volumes:
     - ./maps:/maps
 
@@ -29,6 +32,7 @@ services:
     network_mode: host
     environment:
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+      - FASTDDS_BUILTIN_TRANSPORTS=UDPv4
     command: udp4 --port ${AGENT_PORT:-8888}
 
   # Robot model: TF of the sensors (needed by both modes)
