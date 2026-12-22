@@ -29,6 +29,7 @@ Developed by the **AVISPA** research group, Department of Electronic Technology,
 | Path                      | Description                                                                                  |
 | ------------------------- | -------------------------------------------------------------------------------------------- |
 | [firmware/](firmware)         | micro-ROS firmware (single PlatformIO project): motors, encoders, IMU, LiDAR, and HRI module. |
+| [firmware_s31/](firmware_s31) | The same robot navigating on board: ESP32-S31 firmware (native ESP-IDF) that feeds its laser and encoders to the [micronav](https://github.com/grupo-avispa/micronav) navigation library. Branch `micronav`. |
 | [ros/](ros)             | ROS 2 side: `minibot_description` (URDF/xacro), `minibot_nav` (SLAM Toolbox + Nav2) and a Docker image with a Compose file to run them. |
 | [designs/](designs)       | Mechanical design: Fusion 360 (`.f3z`), STEP, and printable STLs.                            |
 | [schematics/](schematics) | KiCad project for the control PCB (schematic, layout, gerbers, 3D STEP).                     |

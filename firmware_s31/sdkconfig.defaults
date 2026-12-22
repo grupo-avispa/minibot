@@ -1,0 +1,38 @@
+# Configuration defaults of the firmware. Chip-specific options go in sdkconfig.defaults.<target>,
+# which idf.py loads by itself.
+
+# External PSRAM: the maps, the costmaps and the particles of AMCL live there.
+CONFIG_SPIRAM=y
+# Let malloc() use it too, but only for blocks above the threshold below.
+CONFIG_SPIRAM_USE_MALLOC=y
+# Blocks smaller than this (bytes) stay in the fast internal RAM.
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=4096
+# Optimize for speed (-O2). ESP-IDF's default is -Og, for debugging, which is several times slower
+# than -O2 on numerical code: any timing measured with it says nothing about the chip.
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+# 1 kHz tick, so that the 20 Hz control loop and 1 ms timing are exact.
+CONFIG_FREERTOS_HZ=1000
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+# The main task loads the map: its buffers do not fit in the default stack.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+# map.yaml and micronav.yaml are not 8.3 names: long file names on the FAT of the SD card.
+CONFIG_FATFS_LFN_HEAP=y
+CONFIG_FATFS_MAX_LFN=64
+
+# --- micro-ROS -----------------------------------------------------------------------------------
+
+# micro-ROS over Micro XRCE-DDS, with UDP over the Wi-Fi of the chip. The SSID, the password and the
+# address of the agent are not here: they go in ros_local.defaults (see ros_local.defaults.example).
+CONFIG_MICRO_ROS_ESP_XRCE_DDS_MIDDLEWARE=y
+CONFIG_MICRO_ROS_ESP_NETIF_WLAN=y
+
+# A datagram of the middleware is as large as its MTU, 2048 bytes (app-colcon.meta), and the
+# network's is 1500: the datagram is split in two by the sender and has to be put together by the
+# receiver. Without reassembly the board would lose every scan it publishes (or receives).
+CONFIG_LWIP_IP4_FRAG=y
+CONFIG_LWIP_IP4_REASSEMBLY=y
+
+# --- The partition table: the 2 MB app and the read-only FAT partition 'maps' (16 MB of flash) ---
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"

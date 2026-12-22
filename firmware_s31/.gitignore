@@ -1,0 +1,15 @@
+build/
+sdkconfig
+sdkconfig.old
+dependencies.lock
+managed_components/
+# micro-ROS (tools/setup_microros.sh): the component, patched, and the links to micronav's files
+third_party/
+app-colcon.meta
+extra_ros_packages
+# Wi-Fi network, password and agent of the person who builds: never in the repository
+ros_local.defaults
+# The maps that micronav's prepare_map.sh puts here belong to the lab
+storage/
+# What the monitor logged (it has the Wi-Fi password in it)
+*.log

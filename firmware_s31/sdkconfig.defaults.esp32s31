@@ -1,0 +1,12 @@
+# ESP32-S31 (ESP-IDF v6.1 or later, preview target).
+
+# PSRAM. The S31 supports only octal (8-line) PSRAM, so the mode has no choice. The clock below
+# is the default of ESP-IDF v6.1 (the options are 40, 100, 200 and 250 MHz): CHECK the datasheet
+# of the module on your board and raise it (250M) or lower it (100M) if the PSRAM does not start.
+# The size is detected at boot: it is not set here. The ESP32-S31-WROOM-3 of the Function-CoreBoard-1
+# has 16 MB of PSRAM, powered at 1.8 V by the chip's own LDO (the only option of ESP-IDF v6.1).
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_200M=y
+
+# The module has 16 MB of flash (ESP32-S31-WROOM-3 of the ESP32-S31-Function-CoreBoard-1).
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y

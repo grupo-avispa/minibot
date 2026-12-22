@@ -1,0 +1,8 @@
+# Name,   Type, SubType, Offset,   Size,     Flags
+# For a module with 16 MB of flash (ESP32-S31-WROOM-3 of the Function-CoreBoard-1). The factory
+# partition is 2 MB because Wi-Fi, lwIP and micro-ROS together do not fit in 1 MB. 'maps' is the
+# read-only FAT image of storage/: the maps and, if present, micronav.yaml.
+nvs,      data, nvs,     0x9000,   0x6000,
+phy_init, data, phy,     0xf000,   0x1000,
+factory,  app,  factory, 0x10000,  0x200000,
+maps,     data, fat,     0x210000, 0x200000,

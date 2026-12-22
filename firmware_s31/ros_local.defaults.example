@@ -1,0 +1,16 @@
+# Copy to ros_local.defaults (which git ignores) and fill in. It is loaded by tools/idf.sh.
+# Anything of sdkconfig can go here; these are the three that every setup has to set.
+
+# The Wi-Fi network of the board: 2.4 GHz or 5 GHz, WPA2, and the same network as the PC.
+CONFIG_ESP_WIFI_SSID="network-name"
+CONFIG_ESP_WIFI_PASSWORD="password"
+
+# The micro-ROS agent that the board talks to: the IP that your PC has on that Wi-Fi network (not
+# 127.0.0.1, not the address of a container), and the UDP port that the agent listens on. If the
+# agent is a container, it is the port that the container publishes on the PC (docker run ...
+# -p 9999:9999/udp, or --net=host). The agent that this repository's guides start uses 8888
+# (micro_ros_agent udp4 --port 8888); an agent that you already have running, whichever port it
+# has, is what to put here. The ROS domain is not set here: it is the agent's (the app uses 0,
+# ROS_DOMAIN_ID in include/config_minibot.hpp).
+CONFIG_MICRO_ROS_AGENT_IP="192.168.1.100"
+CONFIG_MICRO_ROS_AGENT_PORT="9999"
